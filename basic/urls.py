@@ -4,5 +4,5 @@ from . import views
 app_name="basic"
 
 urlpatterns = [
-    path("compute/<int:value>", views.compute, name="compute"),
+	path("", views.index, name="index"),
 ]
