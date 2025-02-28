@@ -6,3 +6,9 @@ from django.http import HttpResponse
 
 def index(request):
     return HttpResponse("Hello, world. You're at the basic index.")
+
+def doctor(request):
+    return HttpResponse("Hello, world. You're at the doctor index.")
+
+def test(request):
+    return render(request, "basic/test.html")
