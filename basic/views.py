@@ -10,5 +10,3 @@ def doctor(request):
 def test(request):
     return render(request, "basic/test.html")
 
-def admin(request):
-    return render(request, "basic/admin.html")
