@@ -77,5 +77,40 @@ for result in results:
 	f"Average Latency: {result.avg_latency:.2f}s")
 	result.save()
         
+    # Create Stimulus
+stimulus_sequences = ['ER37', 'AB12', 'CD34', 'EF56', 'GH78']
+stimuli = [
+    Stimulus.objects.create(
+        test=test,
+        sequence=sequence,
+        is_practice=(i == 1),  
+        order=i
+    )
+    for i, sequence in enumerate(stimulus_sequences, start=1) 
+]
+#Print Stimulus
+for stimulus in stimuli:
+    print(f'Created Stimulus: {stimulus}')
 
+    # Create reponses
+responses = [Response.objects.create(
+        stimulus=stimulus,
+        patient_input=f'Input {i}',
+        latency=1.0 + (i * 0.2)  # Latency: 1.2, 1.4, 1.6, etc.
+    )
+    for i, stimulus in enumerate(stimuli, start=1)
+]
+for response in responses:
+    print(f'Created Response: {response}')
 
+    # Create Configuration
+configuration = Configuration.objects.create(
+            patient=patient,
+            language='English',
+            voice='Default Voice',
+            font_size=14,
+            font_type='Comic Sans'
+        )
+print(f'Created Configuration: {configuration}')
+
+    
