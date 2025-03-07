@@ -79,5 +79,28 @@ for n in notifications:
     print(f'Created Notification for Doctor {n.doctor}: ' + 
           f'{n.message}')
     
-### Response and Stimulus:
-### Julie will add fake data when the models are finished
+
+#Stimulus - THESE ARE SAMPLES, NOT FINAL
+stimuli = []
+stimuli.append(Stimulus.objects.create(id=1,numbers_only=True,span=5,is_practice=True,
+                             sequence=[5,6,4,3,2], ordered_sequence=[2,3,4,5,6]))
+stimuli.append(Stimulus.objects.create(id=2,numbers_only=False,span=5,is_practice=True,
+                             sequence=['T','H',9,3,'A'], ordered_sequence=[3,9,'A','H','T']))
+for s in stimuli:
+    s.save()
+    print(f'{s}')
+
+
+#Response
+responses = []
+for t in tests[0:7]:
+    for s in stimuli:
+        responses.append(Response.objects.create(
+            stimulus=s,test=t,
+            response=s.sequence,latencies=[0,0,0,1,1],
+            accuracy=1,avg_latency=.5
+        ))
+
+for response in responses:
+    response.save()
+    print(f'{response}')
