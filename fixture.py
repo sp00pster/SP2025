@@ -1,98 +1,116 @@
-from basic.models import Computed
+import os
+import django
+import random
 from django.contrib.auth.models import User
-# from tasks.models import Project, Member, Notification, Task
-from django.utils import timezone
+from basic.models import *
 
-# Delete existing objects
-# for c in [Computed, Project, Member, Notification, Task]:
-#     c.objects.all().delete()
+# Set up Django
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'myproject.settings')
+django.setup()
 
+# Create Users and Doctors
+for i in range(5):
+	user = User.objects.create_user(username=f'doctor{i}', password='password123')
+	doctor = Doctor.objects.create(user=user)
+	print(f'Created Doctor: {doctor}')
+	doctor.save()
 
-# Install fixture
-newobject = Computed(input=80,output=6400,time_computed=timezone.now())
-newobject.save()
+	# Create Patients
+	for j in range(4):
+		patient = Patient.objects.create(
+			age=random.randint(20, 80),
+			test_link=f'test_link_{i}_{j}',
+			doctor=doctor
+		)
+		print(f'Created Patient: {patient}')
+		patient.save()
+		
+patients = Patient.objects.all()
+doctors = Doctor.objects.all()
 
-# projects = [Project.objects.create(name=name) for name in ["Wireframes", "Models", "Fake data"]]
-# for project in projects:
-#     project.save()
-#
-# members = [Member.objects.create_user(username= "m"+str(i)) for i in range(0,10)]
-# for m in members:
-#     m.save()
-#
-#
-# # Task status 0 = not started, 1 = in progress, 2 = completed
-# t0 = Task(description="Home page", project=projects[0], assignee=members[0])
-# t0.save()
-# t1 = Task(description="Login page", project=projects[0], assignee=members[1])
-# t1.save()
-# t2 = Task(description="Tasks dashboard page", project=projects[0], assignee=members[1])
-# t2.started()
-# t2.save()
-#
-# t3 = Task(description="Member model", project=projects[1], assignee=members[2])
-# t3.started()
-# t3.save()
-# t4 = Task(description="Task model", project=projects[1], assignee=members[4])
-# t4.completed()
-# t4.save()
-# t5 = Task(description="Notification model", project=projects[1], assignee=members[3])
-# t5.save()
-# t6 = Task(description="Project model", project=projects[1], assignee=members[1])
-# t6.started()
-# t6.save()
-#
-# t7 = Task(description="Fake members", project=projects[2], assignee=members[4])
-# t7.completed()
-# t7.save()
-# t8 = Task(description="Fake notifications", project=projects[2], assignee=members[5])
-# t8.started()
-# t8.save()
-# t9 = Task(description="Fake projects", project=projects[2], assignee=members[5])
-# t9.started()
-# t9.save()
-# t10 = Task(description="Fake tasks", project=projects[2], assignee=members[1])
-# t10.save()
-#
-#
-#
-# n1 = Notification(message="Your wireframe task is running behind schedule!")
-# n1.save()
-# n1.users.add(members[0], members[1])
-#
-# n2 = Notification(message="Good job with your progress on Task model")
-# n2.save()
-# n2.users.add(members[4])
-#
-# n3 = Notification(message="Terrific job on your previous project!")
-# n3.save()
-# n3.users.add(members[1])
-#
-#
-# # Some useful queries that may be pertinent while writing view functions
-#
-# # All tasks within project Models
-#
-# tasks = Task.objects.filter(project__name="Models")
-# print(f"Tasks within the project Models are: {[t.description for t in tasks]}")
-#
-# # Members working on project Fake data
-#
-# members=Task.objects.filter(project__name="Fake data").values('assignee').distinct()
-# print(f"\nTeam members working on project Fake data are: \
-# {[Member.objects.get(pk=x['assignee']).username for x in members]}")
-#
-# # Tasks assigned to member m4
-#
-# tasks = Task.objects.filter(assignee__username="m4")
-# print("\nTasks assigned to user m4 are: {[t.description for t in tasks]}")
-#
-# # Notifications for member m1
-#
-# notifications = Member.objects.filter(username="m1")[0].notification_set.all()
-# print(f"\nNotifications for team member m1 are: {[n.message for n in notifications]}")
-#
-# # Task description for those tasks have yet to be started within project Wireframes
-#
-# descriptions = Task.objects.filter(project__name="Wireframes", status = 0).values_list('description', flat=True)
-# print(f"\nTasks that have yet to start in project Wireframes: {list(descriptions)}")
+# Create Notifications
+notifications = []
+notifications.append(Notification.objects.create(message=f'Test created for Patient {patients[0].id}', doctor=doctors[0]))
+notifications.append(Notification.objects.create(message=f'Test finished for Patient {patients[0].id}', doctor=doctors[0]))
+notifications.append(Notification.objects.create(message=f'Test created for Patient {patients[1].id}', doctor=doctors[0]))
+notifications.append(Notification.objects.create(message=f'Test finished for Patient {patients[1].id}', doctor=doctors[0]))
+# Print Notifcation
+print("Notifications:")
+for notification in notifications:
+	print( f"Notification ID: {notification.id}, "
+	f"Message: {notification.message}, "
+	f"Doctor: {notification.doctor.user.username}, "
+	f"Patient ID: {notification.doctor.patients.first().id}")
+	notification.save()
+
+# Create Tests 
+tests = []
+tests.append(Test.objects.create(doctor=doctors[0], patient=patients[0], language='English', voice='Default Voice', font_size=14, font_type='Comic Sans'))
+tests.append(Test.objects.create(doctor=doctors[0], patient=patients[1], language='English', voice='Default Voice', font_size=24, font_type='Arial'))
+tests.append(Test.objects.create(doctor=doctors[1], patient=patients[2], language='English', voice='Default Voice', font_size=30, font_type='Comic Sans'))
+tests.append(Test.objects.create(doctor=doctors[2], patient=patients[3], language='Spanish', voice='Default Voice', font_size=14, font_type='Times New Roman'))
+# Print Tests 
+print("Tests:")
+for test in tests:
+	print( f"Test ID: {test.id}, "
+		f"Doctor: {test.doctor.user.username}, "
+		f"Patient: {test.patient.id}, "
+		f"Language: {test.language}, "
+		f"Voice: {test.voice}, "
+		f"Font Size: {test.font_size}, "
+		f"Font Type: {test.font_type}")
+	test.save()
+	
+# Create Results
+results = []
+for test in tests:
+	accuracy = random.uniform(75.0, 100.0)  
+	avg_latency = random.uniform(0.8, 2.0)  
+	result = Result.objects.create(test=test, accuracy=accuracy, avg_latency=avg_latency)
+	results.append(result)
+# Print Results
+print("Results:")
+for result in results:
+	print( f"Result ID: {result.id}, "
+	f"Test ID: {result.test.id}, "
+	f"Accuracy: {result.accuracy:.2f}%, "
+	f"Average Latency: {result.avg_latency:.2f}s")
+	result.save()
+        
+    # Create Stimulus
+stimulus_sequences = ['ER37', 'AB12', 'CD34', 'EF56', 'GH78']
+stimuli = [
+    Stimulus.objects.create(
+        test=test,
+        sequence=sequence,
+        is_practice=(i == 1),  
+        order=i
+    )
+    for i, sequence in enumerate(stimulus_sequences, start=1) 
+]
+#Print Stimulus
+for stimulus in stimuli:
+    print(f'Created Stimulus: {stimulus}')
+
+    # Create reponses
+responses = [Response.objects.create(
+        stimulus=stimulus,
+        patient_input=f'Input {i}',
+        latency=1.0 + (i * 0.2)  # Latency: 1.2, 1.4, 1.6, etc.
+    )
+    for i, stimulus in enumerate(stimuli, start=1)
+]
+for response in responses:
+    print(f'Created Response: {response}')
+
+    # Create Configuration
+configuration = Configuration.objects.create(
+            patient=patient,
+            language='English',
+            voice='Default Voice',
+            font_size=14,
+            font_type='Comic Sans'
+        )
+print(f'Created Configuration: {configuration}')
+
+    
