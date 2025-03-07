@@ -12,7 +12,7 @@ class Test(models.Model):
     language = models.CharField(max_length=50, default='English')
 
     def __str__(self):
-        return f"Test {self.id} for {self.patient}"
+        return f"Test {self.id} for {self.doctor}"
     
 
 class Stimulus(models.Model):
