@@ -34,7 +34,7 @@ class Response(models.Model):
 
 class Result(models.Model):
     test = models.OneToOneField(Test, on_delete=models.CASCADE, related_name='result')
-    accuracy = models.FloatField()
+    accuracy = models.FloatField() #percentage: decimal between 0 and 1
     avg_latency = models.FloatField()
     
     def __str__(self):
