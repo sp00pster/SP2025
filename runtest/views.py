@@ -1,3 +1,35 @@
 from django.shortcuts import render
-
+from .models import Test, Stimulus, Response, Configuration
+from django.http import HttpResponse, Http404
 # Create your views here.
+
+# I'm writing sample_display as if it does one stimulus (so, 4 or 5 characters)
+def sample_display(request,value):
+    try:
+        config = Configuration.objects.filter(test__id=value)
+        stimulus = Stimulus.objects.all()[0]
+        if config.count() == 0:
+            return HttpResponse(f"Test {value} does not exist")
+        else:
+            config = config[0]
+            
+            '''THIS SHOULD: cycle through all the characters, and call a function that
+            displays each character *and* a separate function that speaks each character.
+            I don't know how to have it do this repeatedly after a wait,
+            so for now it just calls the character display function, once.'''
+            return character_display(request, stimulus.sequence[0], config)
+
+    except:
+        raise Http404(f"Invalid input: {value}")
+
+
+def character_display(request, character, config):
+    return render(
+        request,
+        "runtest/character_display.html",
+        {
+            'character' : character,
+            'font_size' : config.font_size,
+            'font_type' : config.font_type
+        }
+    )
