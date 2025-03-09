@@ -32,6 +32,9 @@ ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
 	'basic.apps.BasicConfig',
+	'doctor.apps.DoctorConfig',
+	'runtest.apps.RuntestConfig',
+	'viewresults.apps.ViewresultsConfig',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',

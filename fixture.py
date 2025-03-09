@@ -1,116 +1,83 @@
-import os
-import django
-import random
+from doctor.models import Doctor, Notification
+from runtest.models import Test, Configuration, Stimulus, Response, Result
+from django.utils import timezone
 from django.contrib.auth.models import User
-from basic.models import *
+import random
 
-# Set up Django
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'myproject.settings')
-django.setup()
+### Delete existing objects
+for c in [Doctor, Notification, Test, Configuration, Stimulus, Response, Result]:
+    c.objects.all().delete()
 
-# Create Users and Doctors
-for i in range(5):
-	user = User.objects.create_user(username=f'doctor{i}', password='password123')
-	doctor = Doctor.objects.create(user=user)
-	print(f'Created Doctor: {doctor}')
-	doctor.save()
+### Dummy data
 
-	# Create Patients
-	for j in range(4):
-		patient = Patient.objects.create(
-			age=random.randint(20, 80),
-			test_link=f'test_link_{i}_{j}',
-			doctor=doctor
-		)
-		print(f'Created Patient: {patient}')
-		patient.save()
-		
-patients = Patient.objects.all()
-doctors = Doctor.objects.all()
+#Doctors
+doctors = [Doctor.objects.create_user(
+    username= "doc" + str(i)) for i in range(0,10)]
 
-# Create Notifications
-notifications = []
-notifications.append(Notification.objects.create(message=f'Test created for Patient {patients[0].id}', doctor=doctors[0]))
-notifications.append(Notification.objects.create(message=f'Test finished for Patient {patients[0].id}', doctor=doctors[0]))
-notifications.append(Notification.objects.create(message=f'Test created for Patient {patients[1].id}', doctor=doctors[0]))
-notifications.append(Notification.objects.create(message=f'Test finished for Patient {patients[1].id}', doctor=doctors[0]))
-# Print Notifcation
-print("Notifications:")
-for notification in notifications:
-	print( f"Notification ID: {notification.id}, "
-	f"Message: {notification.message}, "
-	f"Doctor: {notification.doctor.user.username}, "
-	f"Patient ID: {notification.doctor.patients.first().id}")
-	notification.save()
+for d in doctors:
+    d.save()
+    print(f'Created Doctor: {d}')
 
-# Create Tests 
+
+#Tests
 tests = []
-tests.append(Test.objects.create(doctor=doctors[0], patient=patients[0], language='English', voice='Default Voice', font_size=14, font_type='Comic Sans'))
-tests.append(Test.objects.create(doctor=doctors[0], patient=patients[1], language='English', voice='Default Voice', font_size=24, font_type='Arial'))
-tests.append(Test.objects.create(doctor=doctors[1], patient=patients[2], language='English', voice='Default Voice', font_size=30, font_type='Comic Sans'))
-tests.append(Test.objects.create(doctor=doctors[2], patient=patients[3], language='Spanish', voice='Default Voice', font_size=14, font_type='Times New Roman'))
-# Print Tests 
-print("Tests:")
-for test in tests:
-	print( f"Test ID: {test.id}, "
-		f"Doctor: {test.doctor.user.username}, "
-		f"Patient: {test.patient.id}, "
-		f"Language: {test.language}, "
-		f"Voice: {test.voice}, "
-		f"Font Size: {test.font_size}, "
-		f"Font Type: {test.font_type}")
-	test.save()
-	
-# Create Results
+for d in doctors[0:9]:
+    tests.append(Test.objects.create(
+        doctor=d,patient_age=random.randint(18,120),language='English'))
+tests.append(Test.objects.create(
+    doctor=doctors[0],patient_age=random.randint(18,120),language='German'))
+for t in tests[0:7]:
+    t.start_time = timezone.now()
+    t.end_time = timezone.now()
+
+for t in tests:
+    t.save()
+    print(f'Created: {t}')
+
+
+#Configurations
+configurations = []
+for t in tests:
+    if (t.id % 2 == 0):
+        configurations.append(
+            Configuration.objects.create(test=t))
+    else:
+        configurations.append(
+            Configuration.objects.create(test=t,
+            voice='Voice 1',font_size=16,font_type='OpenDyslexic3'))
+
+for c in configurations:
+    c.save()
+    print(f'Created: {c}')
+
+
+#Results
 results = []
-for test in tests:
-	accuracy = random.uniform(75.0, 100.0)  
-	avg_latency = random.uniform(0.8, 2.0)  
-	result = Result.objects.create(test=test, accuracy=accuracy, avg_latency=avg_latency)
-	results.append(result)
-# Print Results
-print("Results:")
-for result in results:
-	print( f"Result ID: {result.id}, "
-	f"Test ID: {result.test.id}, "
-	f"Accuracy: {result.accuracy:.2f}%, "
-	f"Average Latency: {result.avg_latency:.2f}s")
-	result.save()
-        
-    # Create Stimulus
-stimulus_sequences = ['ER37', 'AB12', 'CD34', 'EF56', 'GH78']
-stimuli = [
-    Stimulus.objects.create(
-        test=test,
-        sequence=sequence,
-        is_practice=(i == 1),  
-        order=i
-    )
-    for i, sequence in enumerate(stimulus_sequences, start=1) 
-]
-#Print Stimulus
-for stimulus in stimuli:
-    print(f'Created Stimulus: {stimulus}')
+for t in tests[0:7]:
+    accuracy = random.uniform(0,1)
+    avg_latency = random.uniform(0.8,5.0)
+    results.append(Result.objects.create(
+        test=t,accuracy=accuracy, avg_latency=avg_latency))
 
-    # Create reponses
-responses = [Response.objects.create(
-        stimulus=stimulus,
-        patient_input=f'Input {i}',
-        latency=1.0 + (i * 0.2)  # Latency: 1.2, 1.4, 1.6, etc.
-    )
-    for i, stimulus in enumerate(stimuli, start=1)
-]
-for response in responses:
-    print(f'Created Response: {response}')
+for r in results:
+    r.save
+    print(f'Created: {r}')
 
-    # Create Configuration
-configuration = Configuration.objects.create(
-            patient=patient,
-            language='English',
-            voice='Default Voice',
-            font_size=14,
-            font_type='Comic Sans'
-        )
-print(f'Created Configuration: {configuration}')
 
+#Notifications
+notifications = []
+for t in tests[0:7]:
+    notifications.append(Notification.objects.create(
+        message=f'Test {t.id} finished.',doctor=t.doctor))
+t = tests[8]
+notifications.append(Notification.objects.create(
+    message=f'Patient had a problem with Test {t.id}',doctor=t.doctor))
+#this notification might end up worded differently or not existing at all
+
+for n in notifications:
+    n.save()
+    print(f'Created Notification for Doctor {n.doctor}: ' + 
+          f'{n.message}')
     
+### Response and Stimulus:
+### Julie will add fake data when the models are finished
