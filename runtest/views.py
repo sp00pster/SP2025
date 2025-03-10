@@ -33,3 +33,15 @@ def character_display(request, character, config):
             'font_type' : config.font_type
         }
     )
+
+def start_test(request):
+    return render(request, 'runtest/start_test.html')
+
+def instructions(request):
+    return render(request, 'runtest/instructions.html')
+
+def practice_complete(request):
+    return render(request, 'runtest/practice_complete.html')
+
+def test_complete(request):
+    return render(request, 'runtest/test_complete.html')
