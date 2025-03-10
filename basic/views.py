@@ -10,3 +10,8 @@ def doctor(request):
 def test(request):
     return render(request, "basic/test.html")
 
+def settings(request):
+    return render(request, "basic/settings.html")
+
+
+
