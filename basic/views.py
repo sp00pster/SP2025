@@ -5,6 +5,8 @@ from django.contrib import messages
 from django.urls import reverse
 from doctor.models import Doctor, Notification
 from runtest.models import Test, Result
+from django.contrib.auth import authenticate, login as auth_login
+from django.contrib.auth.decorators import login_required
 
 def index(request):
     return HttpResponse("Hello, world. You're at the basic index.")
@@ -20,23 +22,33 @@ def login(request):
     if request.method == 'POST':
         username = request.POST.get('username')
         password = request.POST.get('password')
-        if True:
-        #if username and password:
-            base_url = reverse('basic:homepage')
-            return redirect(f'{base_url}?username={username}')
+        
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            try:
+                doctor = Doctor.objects.get(username=username)
+                auth_login(request, user)
+                return redirect('basic:homepage')
+            except Doctor.DoesNotExist:
+                messages.error(request, 'Username and password do not match')
+                return render(request, 'basic/doctor.html', {
+                    'username': username,
+                    'password': password
+                })
         else:
-            messages.error(request, 'Invalid credentials')
-            return redirect('basic:doctor')
+            messages.error(request, 'Username and password do not match')
+            return render(request, 'basic/doctor.html', {
+                'username': username,
+                'password': password
+            })
     
     return redirect('basic:doctor')
 
+@login_required(login_url='basic:doctor')
 @csrf_exempt
 def homepage(request):
-    username = request.GET.get('username', 'Doctor')  # Default to 'Doctor' if no username
-    
-    # Get notifications for the doctor
     try:
-        doctor = Doctor.objects.get(username=username)
+        doctor = Doctor.objects.get(username=request.user.username)
         notifications = Notification.objects.filter(doctor=doctor).order_by('-time_created')
         
         # Get tests and results
@@ -54,7 +66,7 @@ def homepage(request):
         results = []
     
     return render(request, "basic/homepage.html", {
-        'username': username,
+        'username': request.user.username,
         'notifications': notifications,
         'completed_tests': completed_tests,
         'pending_tests': pending_tests,

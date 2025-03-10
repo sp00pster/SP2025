@@ -11,13 +11,15 @@ for c in [Doctor, Notification, Test, Configuration, Stimulus, Response, Result]
 ### Dummy data
 
 #Doctors
-doctors = [Doctor.objects.create_user(
-    username= "doc" + str(i)) for i in range(0,10)]
-
-for d in doctors:
-    d.save()
-    print(f'Created Doctor: {d}')
-
+doctors = []
+for i in range(0, 10):
+    doctor = Doctor.objects.create_user(
+        username=f"doc{i}",
+        password=f"password{i}"  # Each doctor gets a unique password
+    )
+    doctor.save()
+    doctors.append(doctor)
+    print(f'Created Doctor: {doctor} with password: password{i}')
 
 #Tests
 tests = []
@@ -34,7 +36,6 @@ for t in tests:
     t.save()
     print(f'Created: {t}')
 
-
 #Configurations
 configurations = []
 for t in tests:
@@ -50,7 +51,6 @@ for c in configurations:
     c.save()
     print(f'Created: {c}')
 
-
 #Results
 results = []
 for t in tests[0:7]:
@@ -62,7 +62,6 @@ for t in tests[0:7]:
 for r in results:
     r.save
     print(f'Created: {r}')
-
 
 #Notifications
 notifications = []
