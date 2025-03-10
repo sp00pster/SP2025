@@ -9,4 +9,8 @@ urlpatterns = [
 
     #partials
     path("character_display", views.character_display, name="character_display"),
+    path("start/", views.start_test, name="start_test"),
+    path("instructions/", views.instructions, name="instructions"),
+    path("practice_complete/", views.practice_complete, name="practice_complete"),
+    path("test_complete/", views.test_complete, name="test_complete"),
 ]
