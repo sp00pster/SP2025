@@ -13,4 +13,6 @@ urlpatterns = [
     path("instructions/", views.instructions, name="instructions"),
     path("practice_complete/", views.practice_complete, name="practice_complete"),
     path("test_complete/", views.test_complete, name="test_complete"),
-]
+    path("alpha_button/", views.alpha_button, name="alpha_button"),
+    path("numeric_button/", views.numeric_button, name="numeric_button"),
+] 

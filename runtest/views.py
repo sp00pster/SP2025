@@ -45,3 +45,9 @@ def practice_complete(request):
 
 def test_complete(request):
     return render(request, 'runtest/test_complete.html')
+
+def alpha_button(request):
+    return render(request, 'runtest/alpha_button.html')
+
+def numeric_button(request):
+    return render(request, 'runtest/numeric_button.html')
