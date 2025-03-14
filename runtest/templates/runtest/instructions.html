@@ -11,6 +11,21 @@
         .instructions p { font-size: 1.25rem; line-height: 1.6; margin-bottom: 15px; }
         .instructions .btn { font-size: 1.25rem; padding: 10px 20px; }
     </style>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <style>
+        button {
+            font-size: 20px;
+            padding: 10px 20px;
+        }
+
+        .bottom-left {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            font-size: 36px;
+        }
+    </style>
 </head>
 <body>
     <div class="container mt-5">
@@ -23,6 +38,7 @@
             <ul>
                 <li>You will complete two practice sequences.</li>
                 <li>After the practice, you will complete 6 number-only sequences and 6 mixed sequences (numbers and letters).</li>
+                <li>Sound is required for this test.</li>
             </ul>
             <div class="d-flex justify-content-end">
                 <a href="{% url 'runtest:practice_complete' %}" class="btn btn-primary">Next</a>
@@ -30,5 +46,29 @@
         </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <button class="bottom-left" onclick="speak()"><i class="fas fa-volume-up"></i> </button>
+
+    <script>
+        function speak() {
+            var text = "Instructions. Understanding the Test. You will be shown a sequence of numbers and letters. Please reorder"
+                    + " them in ascending order for numbers and alphabetical order for letters. Example. For the sequence K 7 2 B," 
+                    + " the correct order is 2 7 B K. Test Structure. You will complete two practice sequences. After the practice," 
+                    + " you will complete 6 number-only sequences and 6 mixed sequences, numbers and letters. Sound is required for this test. Next.";
+            if ('speechSynthesis' in window) {
+                var speech = new SpeechSynthesisUtterance(text);
+                speech.onend = function(event) {
+                    console.log('Speech finished after ' + event.elapsedTime + ' milliseconds.');
+                }
+                speech.onerror = function(event) {
+                    console.log('An error occurred during speech synthesis: ' + event.error);
+                }
+                window.speechSynthesis.speak(speech);
+            } else {
+                console.log('Speech synthesis not supported.');
+            }
+        }
+    </script>
+
 </body>
 </html>
