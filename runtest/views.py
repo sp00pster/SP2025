@@ -36,7 +36,7 @@ def character_display(request, character, config): #<TEMPORARY>
 
 def show_stimulus(request):
     stimulus = Stimulus.objects.all()[0] #<DEBUG> - for testing, grabs the first stimulus
-    return render(request, 'runtest/show_stimulus.html',
+    return render(request, 'runtest/sandbox/show_stimulus.html',
                   {
                       'stimulus' : stimulus
                   }
