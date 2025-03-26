@@ -6,6 +6,8 @@
 -->
 
 <h1>Stimulus {{ stimulus.id }}</h1>
+
+
 <h1 id="display"></h1> <!--todo: css stuff with this-->
 
 <script>
@@ -13,8 +15,10 @@
     const delay = 2000; //two seconds
     let display = document.getElementById('display'); //place to show characters
 
-    const sequence = JSON.parse("{{ stimulus.sequence }}"); //one stimulus sequence
+    const seq = '{{stimulus.sequence}}'.replaceAll('&quot;','"'); //because the string is weird
+    const sequence = JSON.parse(seq);
     showOneChar();
+
 
     function showOneChar() {
         display.innerHTML = sequence.shift();
