@@ -38,7 +38,7 @@ def show_stimulus(request):
     stimulus = Stimulus.objects.all()[0] #<DEBUG> - for testing, grabs the first stimulus
     return render(request, 'runtest/show_stimulus.html',
                   {
-                      'sequence' : stimulus.sequence
+                      'stimulus' : stimulus
                   }
     )
 
