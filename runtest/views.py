@@ -4,10 +4,10 @@ from django.http import HttpResponse, Http404
 # Create your views here.
 
 # I'm writing sample_display as if it does one stimulus (so, 4 or 5 characters)
-def sample_display(request,value):
+def sample_display(request,value): #<TEMPORARY>
     try:
         config = Configuration.objects.filter(test__id=value)
-        stimulus = Stimulus.objects.all()[0]
+        stimulus = Stimulus.objects.all()[0] 
         if config.count() == 0:
             return HttpResponse(f"Test {value} does not exist")
         else:
@@ -23,7 +23,7 @@ def sample_display(request,value):
         raise Http404(f"Invalid input: {value}")
 
 
-def character_display(request, character, config):
+def character_display(request, character, config): #<TEMPORARY>
     return render(
         request,
         "runtest/character_display.html",
@@ -33,6 +33,16 @@ def character_display(request, character, config):
             'font_type' : config.font_type
         }
     )
+
+def show_stimulus(request):
+    stimulus = Stimulus.objects.all()[8] #<DEBUG> - for testing, grabs the first stimulus
+    return render(request, 'runtest/sandbox/show_stimulus.html',
+                  {
+                      'stimulus' : stimulus
+                  }
+    )
+
+
 
 def start_test(request):
     return render(request, 'runtest/start_test.html')
