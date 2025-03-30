@@ -1,11 +1,11 @@
 from django.shortcuts import render, redirect
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
 from django.urls import reverse
 from doctor.models import Doctor, Notification
-from runtest.models import Test, Result
-from django.contrib.auth import authenticate, login as auth_login
+from runtest.models import Test, Result, Configuration
+from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
 
 def index(request):
@@ -44,6 +44,10 @@ def login(request):
     
     return redirect('basic:doctor')
 
+def logout(request):
+    auth_logout(request)
+    return redirect('basic:doctor')
+
 @login_required(login_url='basic:doctor')
 @csrf_exempt
 def homepage(request):
@@ -71,4 +75,16 @@ def homepage(request):
         'completed_tests': completed_tests,
         'pending_tests': pending_tests,
         'results': results
+    })
+
+@login_required(login_url='basic:doctor')
+def test_history(request):
+    try:
+        doctor = Doctor.objects.get(username=request.user.username)
+        tests = Test.objects.filter(doctor=doctor).order_by('-created_time')
+    except Doctor.DoesNotExist:
+        tests = []
+    
+    return render(request, "basic/test_history.html", {
+        'tests': tests
     })
