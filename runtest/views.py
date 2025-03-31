@@ -43,6 +43,28 @@ def show_stimulus(request):
     )
 
 
+def create_test(request, doctor_username):
+    doctor = get_object_or_404(Doctor, username=doctor_username)
+    
+    if request.method == 'POST':
+        patient_age = request.POST.get('patient_age')
+        language = request.POST.get('language')
+
+        # Create the test
+        new_test = Test.objects.create(
+            doctor=doctor,
+            patient_age=patient_age,
+            language=language
+        )
+
+        # After creating the test, pass a success message
+        success_message = "The test has been successfully created!"
+
+        return render(request, 'runtest/create_test.html', {'doctor': doctor, 'success_message': success_message})
+    
+    return render(request, 'runtest/create_test.html', {'doctor': doctor})
+
+
 
 def start_test(request):
     return render(request, 'runtest/start_test.html')

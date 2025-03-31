@@ -17,4 +17,6 @@ urlpatterns = [
     path("test_complete/", views.test_complete, name="test_complete"),
     path("alpha_button/", views.alpha_button, name="alpha_button"),
     path("numeric_button/", views.numeric_button, name="numeric_button"),
+    path('create_test/<str:doctor_username>', views.create_test, name='create_test'),
+
 ] 
