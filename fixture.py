@@ -1,11 +1,11 @@
 from doctor.models import Doctor, Notification
-from runtest.models import Test, Configuration, Stimulus, Response, Result
+from runtest.models import Test, Stimulus, Response, Result
 from django.utils import timezone
 from django.contrib.auth.models import User
 import random
 
 ### Delete existing objects
-for c in [Doctor, Notification, Test, Configuration, Stimulus, Response, Result]:
+for c in [Doctor, Notification, Test, Stimulus, Response, Result]:
     c.objects.all().delete()
 
 ### Dummy data
@@ -22,34 +22,35 @@ for i in range(0, 10):
     print(f'Created Doctor: {doctor} with password: password{i}')
 
 #Tests
+# Tests with configuration fields
 tests = []
 for d in doctors[0:9]:
     tests.append(Test.objects.create(
-        doctor=d,patient_age=random.randint(18,120),language='English'))
+        doctor=d,
+        patient_age=random.randint(18,120),
+        language='English',
+        voice='Default Voice',
+        font_size='medium',
+        font_type='arial'
+    ))
+    
 tests.append(Test.objects.create(
-    doctor=doctors[0],patient_age=random.randint(18,120),language='German'))
+    doctor=doctors[0],
+    patient_age=random.randint(18,120),
+    language='English',
+    voice='Default Voice',
+    font_size='large',
+    font_type='times'
+))
+
+# Set start/end times for some tests
 for t in tests[0:7]:
     t.start_time = timezone.now()
     t.end_time = timezone.now()
-
-for t in tests:
     t.save()
-    print(f'Created: {t}')
 
-#Configurations
-configurations = []
 for t in tests:
-    if (t.id % 2 == 0):
-        configurations.append(
-            Configuration.objects.create(test=t))
-    else:
-        configurations.append(
-            Configuration.objects.create(test=t,
-            voice='Voice 1',font_size=16,font_type='OpenDyslexic3'))
-
-for c in configurations:
-    c.save()
-    print(f'Created: {c}')
+    print(f'Created: {t} (Language: {t.language}, Font: {t.font_type})')
 
 #Results
 results = []
