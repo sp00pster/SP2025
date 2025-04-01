@@ -88,3 +88,56 @@ def test_history(request):
     return render(request, "basic/test_history.html", {
         'tests': tests
     })
+
+@login_required(login_url='basic:doctor')
+def create_test(request):
+    context = {}
+    if request.method == 'POST':
+        try:
+            # Validate age
+            patient_age = request.POST.get('patient_age')
+            if not patient_age:
+                messages.error(request, 'Patient age is required')
+                return render(request, "basic/create_test.html", context)
+            
+            try:
+                patient_age = int(patient_age)
+                if patient_age < 0 or patient_age > 120:
+                    messages.error(request, 'Patient age must be between 0 and 120')
+                    return render(request, "basic/create_test.html", context)
+            except ValueError:
+                messages.error(request, 'Invalid age value')
+                return render(request, "basic/create_test.html", context)
+
+            doctor = Doctor.objects.get(username=request.user.username)
+            
+            # Create the test
+            test = Test.objects.create(
+                doctor=doctor,
+                patient_age=patient_age,
+                language=request.POST.get('language')
+            )
+            
+            # Create the configuration
+            Configuration.objects.create(
+                test=test,
+                language=request.POST.get('language'),
+                voice=request.POST.get('voice'),
+                font_size=request.POST.get('font_size'),
+                font_type=request.POST.get('font_type')
+            )
+            
+            # Generate test link
+            test_link = request.build_absolute_uri(reverse('runtest:start_test'))
+            test_link = f"{test_link}?test_id={test.id}"
+            
+            # Add test link to context
+            context['test_link'] = test_link
+            context['show_link'] = True
+            
+        except Doctor.DoesNotExist:
+            messages.error(request, 'Doctor not found')
+        except Exception as e:
+            messages.error(request, f'Error: {str(e)}')
+    
+    return render(request, "basic/create_test.html", context)
