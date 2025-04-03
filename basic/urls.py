@@ -9,5 +9,6 @@ urlpatterns = [
 	path("test/", views.test, name="test"),
     path("login/", views.login, name="login"),
     path("homepage/", views.homepage, name="homepage"),
-    path("test-history/", views.test_history, name="test_history")
+    path("test-history/", views.test_history, name="test_history"),
+    path("create-test/", views.create_test, name = "create_test")
 ]
