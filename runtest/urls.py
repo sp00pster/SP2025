@@ -8,6 +8,7 @@ urlpatterns = [
     #parameter is Test ID; will use associated configuration
 
     path("show_stimulus/", views.show_stimulus, name="show_stimulus"),
+    path("show_stimuli", views.show_stimuli, name="show_stimuli"),
 
     #partials
     path("character_display", views.character_display, name="character_display"),

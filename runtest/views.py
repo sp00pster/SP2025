@@ -1,5 +1,6 @@
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect, render, get_object_or_404
 from .models import Test, Stimulus, Response
+from doctor.models import Doctor
 from django.http import HttpResponse, Http404
 # Create your views here.
 
@@ -33,20 +34,24 @@ def character_display(request, character, test):
         }
     )
 
-def alpha_button(request):
-    return render(request, 'runtest/alpha_button.html')
-  
-def numeric_button(request):
-    return render(request, 'runtest/numeric_button.html')
-
-def show_stimulus(request):
-    stimulus = Stimulus.objects.all()[8] #<DEBUG> - for testing, grabs the first stimulus
+def show_stimulus(request): #THIS USES THE SANDBOX TEMPLATE FOLDER
+    stimulus = Stimulus.objects.all()[8] #<DEBUG> - for testing, grabs a stimulus
     return render(request, 'runtest/sandbox/show_stimulus.html',
                   {
                       'stimulus' : stimulus
                   }
     )
 
+def show_stimuli(request): #THIS USES THE SANDBOX TEMPLATE FOLDER
+    stimuli = Stimulus.objects.all()
+    if (True): #<TODO>: cases for each section (digit practice, digit test, etc)
+        section = "digit practice"
+        stimuli = stimuli[0:2]
+        return render(request, 'runtest/sandbox/show_stimuli.html',
+                    {
+                        'section' : section,
+                        'stimuli' : stimuli
+                    })
 
 def create_test(request, doctor_username):
     doctor = get_object_or_404(Doctor, username=doctor_username)
@@ -110,3 +115,9 @@ def practice_complete(request, test_id):
 def test_complete(request, test_id):
     test = Test.objects.get(id=test_id)
     return render(request, 'runtest/test_complete.html', {'test': test})
+  
+def alpha_button(request):
+    return render(request, 'runtest/alpha_button.html')
+  
+def numeric_button(request):
+    return render(request, 'runtest/numeric_button.html')
