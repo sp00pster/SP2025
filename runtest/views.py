@@ -35,9 +35,39 @@ def character_display(request, character, test):
 
 def alpha_button(request):
     return render(request, 'runtest/alpha_button.html')
-
+  
 def numeric_button(request):
     return render(request, 'runtest/numeric_button.html')
+
+def show_stimulus(request):
+    stimulus = Stimulus.objects.all()[8] #<DEBUG> - for testing, grabs the first stimulus
+    return render(request, 'runtest/sandbox/show_stimulus.html',
+                  {
+                      'stimulus' : stimulus
+                  }
+    )
+
+
+def create_test(request, doctor_username):
+    doctor = get_object_or_404(Doctor, username=doctor_username)
+    
+    if request.method == 'POST':
+        patient_age = request.POST.get('patient_age')
+        language = request.POST.get('language')
+
+        # Create the test
+        new_test = Test.objects.create(
+            doctor=doctor,
+            patient_age=patient_age,
+            language=language
+        )
+
+        # After creating the test, pass a success message
+        success_message = "The test has been successfully created!"
+
+        return render(request, 'runtest/create_test.html', {'doctor': doctor, 'success_message': success_message})
+    
+    return render(request, 'runtest/create_test.html', {'doctor': doctor})
 
 def start_test(request, test_id):
     test = Test.objects.get(id=test_id)
@@ -64,7 +94,7 @@ def configuration(request, test_id):
         
     except Test.DoesNotExist:
         raise Http404("Test not found")
-    
+ 
 def instructions(request, test_id):
     test = Test.objects.get(id=test_id)
     return render(request, 'runtest/instructions.html', {'test': test})

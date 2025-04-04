@@ -80,12 +80,86 @@ for n in notifications:
           f'{n.message}')
     
 
-#Stimulus - THESE ARE SAMPLES, NOT FINAL
+#Stimulus
+#These are the stimuli we will use - not samples anymore
+#Each stimulus has attributes to label it: numbers_only, span, and is_practice
+#They can be retrieved by id; they are in this order:
+#   [0-1] digit practice
+#   [2-7] digit test
+#   [8-9] mixed practice
+#   [10-15] mixed test
 stimuli = []
-stimuli.append(Stimulus.objects.create(id=1,numbers_only=True,span=5,is_practice=True,
-                             sequence=[5,6,4,3,2], ordered_sequence=[2,3,4,5,6]))
-stimuli.append(Stimulus.objects.create(id=2,numbers_only=False,span=5,is_practice=True,
-                             sequence=['T','H',9,3,'A'], ordered_sequence=[3,9,'A','H','T']))
+stimuli.append(Stimulus.objects.create(id=0,
+	numbers_only=True, span=4, is_practice=True,
+	sequence='["8", "6", "7", "2"]',
+	ordered_sequence='["2", "6", "7", "8"]'))
+stimuli.append(Stimulus.objects.create(id=1,
+	numbers_only=True, span=4, is_practice=True,
+	sequence='["7", "6", "2", "1"]',
+	ordered_sequence='["1", "2", "6", "7"]'))
+stimuli.append(Stimulus.objects.create(id=2,
+	numbers_only=True, span=4, is_practice=False,
+	sequence='["6", "2", "9", "8"]',
+	ordered_sequence='["2", "6", "8", "9"]'))
+stimuli.append(Stimulus.objects.create(id=3,
+	numbers_only=True, span=4, is_practice=False,
+	sequence='["8", "7", "3", "4"]',
+	ordered_sequence='["3", "4", "7", "8"]'))
+stimuli.append(Stimulus.objects.create(id=4,
+	numbers_only=True, span=5, is_practice=False,
+	sequence='["4", "6", "2", "3", "7"]',
+	ordered_sequence='["2", "3", "4", "6", "7"]'))
+stimuli.append(Stimulus.objects.create(id=5,
+	numbers_only=True, span=5, is_practice=False,
+	sequence='["6", "8", "9", "1", "7"]',
+	ordered_sequence='["1", "6", "7", "8", "9"]'))
+stimuli.append(Stimulus.objects.create(id=6,
+	numbers_only=True, span=5, is_practice=False,
+	sequence='["6", "7", "1", "4", "8"]',
+	ordered_sequence='["1", "4", "6", "7", "8"]'))
+stimuli.append(Stimulus.objects.create(id=7,
+	numbers_only=True, span=5, is_practice=False,
+	sequence='["8", "1", "6", "2", "7"]',
+	ordered_sequence='["1", "2", "6", "7", "8"]'))
+stimuli.append(Stimulus.objects.create(id=8,
+	numbers_only=False, span=4, is_practice=True,
+	sequence='["4", "X", "6", "1"]',
+	ordered_sequence='["1", "4", "6", "X"]'))
+stimuli.append(Stimulus.objects.create(id=9,
+	numbers_only=False, span=4, is_practice=True,
+	sequence='["U", "4", "X", "9"]',
+	ordered_sequence='["4", "9", "U", "X"]'))
+stimuli.append(Stimulus.objects.create(id=10,
+	numbers_only=False, span=4, is_practice=False,
+	sequence='["2", "3", "B", "F"]',
+	ordered_sequence='["2", "3", "B", "F"]'))
+stimuli.append(Stimulus.objects.create(id=11,
+	numbers_only=False, span=4, is_practice=False,
+	sequence='["R", "2", "K", "B"]',
+	ordered_sequence='["2", "B", "K", "R"]'))
+stimuli.append(Stimulus.objects.create(id=12,
+	numbers_only=False, span=5, is_practice=False,
+	sequence='["B", "X", "M", "2", "7"]',
+	ordered_sequence='["2", "7", "B", "M", "X"]'))
+stimuli.append(Stimulus.objects.create(id=13,
+	numbers_only=False, span=5, is_practice=False,
+	sequence='["2", "M", "3", "F", "4"]',
+	ordered_sequence='["2", "3", "4", "F", "M"]'))
+stimuli.append(Stimulus.objects.create(id=14,
+	numbers_only=False, span=5, is_practice=False,
+	sequence='["Y", "K", "F", "8", "2"]',
+	ordered_sequence='["2", "8", "F", "K", "Y"]'))
+stimuli.append(Stimulus.objects.create(id=15,
+	numbers_only=False, span=5, is_practice=False,
+	sequence='["6", "F", "2", "3", "X"]',
+	ordered_sequence='["2", "3", "6", "F", "X"]'))
+
+
+#stimuli.append(Stimulus.objects.create(id=1,numbers_only=True,span=5,is_practice=True,
+#                             sequence=[5,6,4,3,2], ordered_sequence=[2,3,4,5,6]))
+#stimuli.append(Stimulus.objects.create(id=2,numbers_only=False,span=5,is_practice=True,
+#                             sequence=['T','H',9,3,'A'], ordered_sequence=[3,9,'A','H','T']))
+
 for s in stimuli:
     s.save()
     print(f'{s}')

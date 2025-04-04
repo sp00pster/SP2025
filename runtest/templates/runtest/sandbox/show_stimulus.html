@@ -1,0 +1,31 @@
+<!--Show one stimulus (sequence)
+    The four/five characters are shown and spoken one at a time, 
+    without input or interruption from the user
+    
+    We might end up using this as a snippet, if we want to show the keyboard under it
+-->
+
+<h1>Stimulus {{ stimulus.id }}</h1>
+
+
+<h1 id="display"></h1> <!--todo: css stuff with this-->
+
+<script>
+    //TODO: how long should each character be displayed?
+    const delay = 2000; //two seconds
+    let display = document.getElementById('display'); //place to show characters
+
+    const seq = '{{stimulus.sequence}}'.replaceAll('&quot;','"'); //because the string is weird
+    const sequence = JSON.parse(seq);
+    showOneChar();
+
+
+    function showOneChar() {
+        display.innerHTML = sequence.shift();
+        if (sequence.length != 0) {
+            setTimeout(showOneChar, delay);
+        }
+    }
+    
+</script>
+
