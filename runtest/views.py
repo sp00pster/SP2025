@@ -1,5 +1,6 @@
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from .models import Test, Stimulus, Response, Configuration
+from doctor.models import Doctor
 from django.http import HttpResponse, Http404
 # Create your views here.
 
@@ -34,14 +35,24 @@ def character_display(request, character, config): #<TEMPORARY>
         }
     )
 
-def show_stimulus(request):
-    stimulus = Stimulus.objects.all()[8] #<DEBUG> - for testing, grabs the first stimulus
+def show_stimulus(request): #THIS USES THE SANDBOX TEMPLATE FOLDER
+    stimulus = Stimulus.objects.all()[8] #<DEBUG> - for testing, grabs a stimulus
     return render(request, 'runtest/sandbox/show_stimulus.html',
                   {
                       'stimulus' : stimulus
                   }
     )
 
+def show_stimuli(request): #THIS USES THE SANDBOX TEMPLATE FOLDER
+    stimuli = Stimulus.objects.all()
+    if (True): #<TODO>: cases for each section (digit practice, digit test, etc)
+        section = "digit practice"
+        stimuli = stimuli[0:2]
+        return render(request, 'runtest/sandbox/show_stimuli.html',
+                    {
+                        'section' : section,
+                        'stimuli' : stimuli
+                    })
 
 def create_test(request, doctor_username):
     doctor = get_object_or_404(Doctor, username=doctor_username)
