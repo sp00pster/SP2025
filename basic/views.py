@@ -4,7 +4,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
 from django.urls import reverse
 from doctor.models import Doctor, Notification
-from runtest.models import Test, Result, Configuration
+from runtest.models import Test, Result
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
 
@@ -119,7 +119,7 @@ def create_test(request):
             )
             
             # Create the configuration
-            Configuration.objects.create(
+            Test.objects.create(
                 test=test,
                 language=request.POST.get('language'),
                 voice=request.POST.get('voice'),
