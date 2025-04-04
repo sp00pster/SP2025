@@ -1,158 +1,140 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Test Configuration</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
-    <style>
-        body {
-            padding: 20px;
-            background-color: #f8f9fa;
-        }
-        .config-container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        .option-title {
-            font-weight: bold;
-            margin-bottom: 15px;
-            font-size: 18px;
-        }
-        .option-values {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .option-value {
-            padding: 12px 20px;
-            border: 1px solid #dee2e6;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .option-value:hover {
-            background-color: #f1f1f1;
-        }
-        .option-value.selected {
-            background-color: #0d6efd;
-            color: white;
-            border-color: #0d6efd;
-        }
-        input[type="radio"] {
-            display: none;
-        }
-        .font-times { font-family: 'Times New Roman', serif; }
-        .font-arial { font-family: Arial, sans-serif; }
-        .font-roboto { font-family: 'Roboto', sans-serif; }
-        .font-small { font-size: 14px; }
-        .font-medium { font-size: 18px; }
-        .font-large { font-size: 24px; }
-    </style>
-</head>
-<body class="font-{{ test.font_type }} font-{{ test.font_size }}">
-    <div class="config-container">
-        <h1 class="text-center mb-4">Customize Your Settings</h1>
+{% extends "runtest/base.html" %}
+
+{% block title %}Test Configuration - PPST{% endblock %}
+
+{% block extra_css %}
+<style>
+    .config-container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .option-title {
+        font-weight: bold;
+        margin-bottom: 15px;
+        font-size: 1.25rem;
+    }
+    .option-values {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .option-value {
+        padding: 12px 20px;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .option-value:hover {
+        background-color: #f1f1f1;
+    }
+    .option-value.selected {
+        background-color: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+    }
+    input[type="radio"] {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="config-container">
+    <h1 class="text-center mb-4">Customize Your Settings</h1>
+    
+    <form method="post">
+        {% csrf_token %}
         
-        <form method="post" action="{% url 'runtest:configuration' test_id=test.id %}">
-            {% csrf_token %}
-            
-            <!-- Language Selection -->
-            <div class="config-option mb-4">
-                <div class="option-title">Language</div>
-                <div class="option-values">
-                    <label class="option-value {% if test.language == 'English' %}selected{% endif %}">
-                        <input type="radio" name="language" value="English" 
-                               {% if test.language == 'English' %}checked{% endif %}>
-                        English
-                    </label>
-                    <label class="option-value {% if test.language == 'German' %}selected{% endif %}">
-                        <input type="radio" name="language" value="German" 
-                               {% if test.language == 'German' %}checked{% endif %}>
-                        German
-                    </label>
-                </div>
+        <!-- Language Selection -->
+        <div class="config-option mb-4">
+            <div class="option-title">Language</div>
+            <div class="option-values">
+                {% for choice in language_choices %}
+                <label class="option-value {% if test.language == choice.0 %}selected{% endif %}">
+                    <input type="radio" name="language" value="{{ choice.0 }}" 
+                           {% if test.language == choice.0 %}checked{% endif %}>
+                    {{ choice.1 }}
+                </label>
+                {% endfor %}
             </div>
+        </div>
 
-            <!-- Font Size Selection -->
-            <div class="config-option mb-4">
-                <div class="option-title">Font Size</div>
-                <div class="option-values">
-                    <label class="option-value {% if test.font_size == 'small' %}selected{% endif %}">
-                        <input type="radio" name="font_size" value="small" 
-                               {% if test.font_size == 'small' %}checked{% endif %}>
-                        Small
-                    </label>
-                    <label class="option-value {% if test.font_size == 'medium' %}selected{% endif %}">
-                        <input type="radio" name="font_size" value="medium" 
-                               {% if test.font_size == 'medium' %}checked{% endif %}>
-                        Medium
-                    </label>
-                    <label class="option-value {% if test.font_size == 'large' %}selected{% endif %}">
-                        <input type="radio" name="font_size" value="large" 
-                               {% if test.font_size == 'large' %}checked{% endif %}>
-                        Large
-                    </label>
-                </div>
+        <!-- Font Size Selection -->
+        <div class="config-option mb-4">
+            <div class="option-title">Font Size</div>
+            <div class="option-values">
+                {% for choice in font_size_choices %}
+                <label class="option-value {% if test.font_size == choice.0 %}selected{% endif %}">
+                    <input type="radio" name="font_size" value="{{ choice.0 }}" 
+                           {% if test.font_size == choice.0 %}checked{% endif %}>
+                    {{ choice.1 }}
+                </label>
+                {% endfor %}
             </div>
+        </div>
 
-            <!-- Font Type Selection -->
-            <div class="config-option mb-4">
-                <div class="option-title">Font</div>
-                <div class="option-values">
-                    <label class="option-value {% if test.font_type == 'times' %}selected{% endif %}">
-                        <input type="radio" name="font_type" value="times" 
-                               {% if test.font_type == 'times' %}checked{% endif %}>
-                        Times New Roman
-                    </label>
-                    <label class="option-value {% if test.font_type == 'arial' %}selected{% endif %}">
-                        <input type="radio" name="font_type" value="arial" 
-                               {% if test.font_type == 'arial' %}checked{% endif %}>
-                        Arial
-                    </label>
-                    <label class="option-value {% if test.font_type == 'roboto' %}selected{% endif %}">
-                        <input type="radio" name="font_type" value="roboto" 
-                               {% if test.font_type == 'roboto' %}checked{% endif %}>
-                        Roboto
-                    </label>
-                </div>
+        <!-- Font Type Selection -->
+        <div class="config-option mb-4">
+            <div class="option-title">Font</div>
+            <div class="option-values">
+                {% for choice in font_type_choices %}
+                <label class="option-value {% if test.font_type == choice.0 %}selected{% endif %} font-{{ choice.0 }}">
+                    <input type="radio" name="font_type" value="{{ choice.0 }}" 
+                           {% if test.font_type == choice.0 %}checked{% endif %}>
+                    {{ choice.1 }}
+                </label>
+                {% endfor %}
             </div>
+        </div>
 
-            <div class="text-end">
-                <button type="submit" class="btn btn-primary btn-lg px-4">Next</button>
-            </div>
-        </form>
-    </div>
+        <div class="text-end">
+            <button type="submit" class="btn btn-primary btn-lg px-4">Save Settings</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            document.querySelectorAll('.option-value').forEach(option => {
-                option.addEventListener('click', function() {
-                    const radio = this.querySelector('input[type="radio"]');
-                    radio.checked = true;
-                    
-                    // Update selected style
-                    this.parentNode.querySelectorAll('.option-value').forEach(opt => {
-                        opt.classList.remove('selected');
-                    });
-                    this.classList.add('selected');
-                    
-                    // Update font preview
-                    if (radio.name === 'font_type') {
-                        document.body.classList.remove('font-times', 'font-arial', 'font-roboto');
-                        document.body.classList.add(`font-${radio.value}`);
-                    }
-                    else if (radio.name === 'font_size') {
-                        document.body.classList.remove('font-small', 'font-medium', 'font-large');
-                        document.body.classList.add(`font-${radio.value}`);
-                    }
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Update visual selection when options are clicked
+        document.querySelectorAll('.option-value').forEach(option => {
+            option.addEventListener('click', function() {
+                const radio = this.querySelector('input[type="radio"]');
+                radio.checked = true;
+                
+                // Update visual selection
+                this.parentNode.querySelectorAll('.option-value').forEach(opt => {
+                    opt.classList.remove('selected');
                 });
+                this.classList.add('selected');
+                
+                // Update font preview if font type changed
+                if (radio.name === 'font_type') {
+                    // Preserve existing font size class
+                    const currentSize = document.body.className.match(/font-(small|medium|large)/);
+                    const sizeClass = currentSize ? currentSize[0] : '';
+                    
+                    // Remove only font type classes
+                    document.body.className = document.body.className
+                        .replace(/\bfont-(times|arial|roboto|opendyslexic)\b/g, '') 
+                        + ' font-' + radio.value + ' ' + sizeClass;
+                }
+                
+                // Update font size preview if size changed
+                if (radio.name === 'font_size') {
+                    // Remove all existing font size classes
+                    document.body.classList.remove('font-small', 'font-medium', 'font-large');
+                    // Add the selected size class
+                    document.body.classList.add('font-' + radio.value);
+                }
             });
         });
-    </script>
-</body>
-</html>
+    });
+</script>
+{% endblock %}

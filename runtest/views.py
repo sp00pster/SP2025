@@ -79,26 +79,40 @@ def start_test(request, test_id):
     return render(request, 'runtest/start_test.html', {'test': test})
 
 def configuration(request, test_id):
-    try:
-        test = Test.objects.get(id=test_id)
+    test = get_object_or_404(Test, id=test_id)
+    
+    # Define options as lists of tuples
+    languages = [
+        ('English', 'English'),
+        ('German', 'German')
+    ]
+    
+    font_sizes = [
+        ('small', 'Small'),
+        ('medium', 'Medium'), 
+        ('large', 'Large')
+    ]
+    
+    font_types = [
+        ('times', 'Times New Roman'),
+        ('arial', 'Arial'),
+        ('roboto', 'Roboto'),
+        ('opendyslexic', 'OpenDyslexic')
+    ]
+    
+    if request.method == 'POST':
+        test.language = request.POST.get('language', 'English')
+        test.font_size = request.POST.get('font_size', 'medium')
+        test.font_type = request.POST.get('font_type', 'arial')
+        test.save()
+        return redirect('runtest:instructions', test_id=test.id)
         
-        if request.method == 'POST':
-            # Update test with new settings
-            test.language = request.POST.get('language', 'English')
-            test.font_size = request.POST.get('font_size', 'medium')
-            test.font_type = request.POST.get('font_type', 'arial')
-            test.save()
-            return redirect('runtest:instructions', test_id=test.id)
-            
-        return render(request, 'runtest/configuration.html', {
-            'test': test,
-            'languages': ['English', 'German'],
-            'font_sizes': ['small', 'medium', 'large'],
-            'font_types': ['times', 'arial', 'roboto']
-        })
-        
-    except Test.DoesNotExist:
-        raise Http404("Test not found")
+    return render(request, 'runtest/configuration.html', {
+        'test': test,
+        'language_choices': languages,
+        'font_size_choices': font_sizes,
+        'font_type_choices': font_types
+    })
  
 def instructions(request, test_id):
     test = Test.objects.get(id=test_id)
@@ -121,3 +135,4 @@ def alpha_button(request):
   
 def numeric_button(request):
     return render(request, 'runtest/numeric_button.html')
+
