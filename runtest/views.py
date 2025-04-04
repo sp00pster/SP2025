@@ -1,38 +1,43 @@
-from django.shortcuts import render
-from .models import Test, Stimulus, Response, Configuration
+from django.shortcuts import redirect, render
+from .models import Test, Stimulus, Response
 from django.http import HttpResponse, Http404
 # Create your views here.
 
 # I'm writing sample_display as if it does one stimulus (so, 4 or 5 characters)
-def sample_display(request,value): #<TEMPORARY>
+def sample_display(request, value):
     try:
-        config = Configuration.objects.filter(test__id=value)
-        stimulus = Stimulus.objects.all()[0] 
-        if config.count() == 0:
-            return HttpResponse(f"Test {value} does not exist")
-        else:
-            config = config[0]
-            
-            '''THIS SHOULD: cycle through all the characters, and call a function that
-            displays each character *and* a separate function that speaks each character.
-            I don't know how to have it do this repeatedly after a wait,
-            so for now it just calls the character display function, once.'''
-            return character_display(request, stimulus.sequence[0], config)
+        test = Test.objects.get(id=value) # Since there is no configurations model anymore
+        stimulus = Stimulus.objects.all()[0]  # Or get the appropriate stimulus
+        
+        '''THIS SHOULD: cycle through all the characters, and call a function that
+        displays each character *and* a separate function that speaks each character.
+        I don't know how to have it do this repeatedly after a wait,
+        so for now it just calls the character display function, once.'''
+        return character_display(request, stimulus.sequence[0], test)
 
-    except:
-        raise Http404(f"Invalid input: {value}")
+    except Test.DoesNotExist:
+        return HttpResponse(f"Test {value} does not exist") # Just in case
+    except Exception as e:
+        raise Http404(f"Invalid input: {value}. Error: {str(e)}")
 
-
-def character_display(request, character, config): #<TEMPORARY>
+# Adjusted since there is no configurations model anymore
+def character_display(request, character, test):
     return render(
         request,
         "runtest/character_display.html",
         {
-            'character' : character,
-            'font_size' : config.font_size,
-            'font_type' : config.font_type
+            'character': character,
+            'font_size': test.font_size,
+            'font_type': test.font_type,
+            'language': test.language
         }
     )
+
+def alpha_button(request):
+    return render(request, 'runtest/alpha_button.html')
+  
+def numeric_button(request):
+    return render(request, 'runtest/numeric_button.html')
 
 def show_stimulus(request):
     stimulus = Stimulus.objects.all()[8] #<DEBUG> - for testing, grabs the first stimulus
@@ -64,22 +69,44 @@ def create_test(request, doctor_username):
     
     return render(request, 'runtest/create_test.html', {'doctor': doctor})
 
+def start_test(request, test_id):
+    test = Test.objects.get(id=test_id)
+    return render(request, 'runtest/start_test.html', {'test': test})
 
+def configuration(request, test_id):
+    try:
+        test = Test.objects.get(id=test_id)
+        
+        if request.method == 'POST':
+            # Update test with new settings
+            test.language = request.POST.get('language', 'English')
+            test.font_size = request.POST.get('font_size', 'medium')
+            test.font_type = request.POST.get('font_type', 'arial')
+            test.save()
+            return redirect('runtest:instructions', test_id=test.id)
+            
+        return render(request, 'runtest/configuration.html', {
+            'test': test,
+            'languages': ['English', 'German'],
+            'font_sizes': ['small', 'medium', 'large'],
+            'font_types': ['times', 'arial', 'roboto']
+        })
+        
+    except Test.DoesNotExist:
+        raise Http404("Test not found")
+ 
+def instructions(request, test_id):
+    test = Test.objects.get(id=test_id)
+    return render(request, 'runtest/instructions.html', {'test': test})
 
-def start_test(request):
-    return render(request, 'runtest/start_test.html')
+def practice(request, test_id):
+    test = Test.objects.get(id=test_id)
+    return render(request, 'runtest/practice.html', {'test': test})
 
-def instructions(request):
-    return render(request, 'runtest/instructions.html')
+def practice_complete(request, test_id):
+    test = Test.objects.get(id=test_id)
+    return render(request, 'runtest/practice_complete.html', {'test': test})
 
-def practice_complete(request):
-    return render(request, 'runtest/practice_complete.html')
-
-def test_complete(request):
-    return render(request, 'runtest/test_complete.html')
-
-def alpha_button(request):
-    return render(request, 'runtest/alpha_button.html')
-
-def numeric_button(request):
-    return render(request, 'runtest/numeric_button.html')
+def test_complete(request, test_id):
+    test = Test.objects.get(id=test_id)
+    return render(request, 'runtest/test_complete.html', {'test': test})
