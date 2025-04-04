@@ -115,12 +115,6 @@ def create_test(request):
             test = Test.objects.create(
                 doctor=doctor,
                 patient_age=patient_age,
-                language=request.POST.get('language')
-            )
-            
-            # Create the configuration
-            Test.objects.create(
-                test=test,
                 language=request.POST.get('language'),
                 voice=request.POST.get('voice'),
                 font_size=request.POST.get('font_size'),
@@ -128,10 +122,10 @@ def create_test(request):
             )
             
             # Generate test link
-            test_link = request.build_absolute_uri(reverse('runtest:start_test'))
-            test_link = f"{test_link}?test_id={test.id}"
+            test_link = request.build_absolute_uri(reverse('runtest:start_test', kwargs={'test_id': test.id}))
             
             # Add test link to context
+            context['test'] = test
             context['test_link'] = test_link
             context['show_link'] = True
             
@@ -140,4 +134,9 @@ def create_test(request):
         except Exception as e:
             messages.error(request, f'Error: {str(e)}')
     
+    context['language_choices'] = [
+        ('English', 'English'),
+        ('German', 'German')
+    ]
+
     return render(request, "basic/create_test.html", context)
