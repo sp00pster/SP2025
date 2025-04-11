@@ -1,0 +1,50 @@
+{% extends "runtest/base.html" %}
+
+{% block title %}Stimulus - PPST{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Split the sequence string into an array of characters
+        const sequence = '{{ stimulus.sequence|escapejs }}'.split('');
+        const display = document.getElementById('stimulus-display');
+        let index = 0;
+        
+        // Initial delay before first character
+        setTimeout(showNextCharacter, 500);
+    
+        function showNextCharacter() {
+            if (index < sequence.length) {
+                display.textContent = sequence[index];
+                display.style.visibility = 'visible';
+                
+                // Speak character
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(sequence[index]);
+                    utterance.lang = '{{ test.language|default:"en-US" }}';
+                    window.speechSynthesis.speak(utterance);
+                }
+    
+                // Schedule next character
+                index++;
+                setTimeout(showNextCharacter, 1500);
+            } else {
+                // Hide display before redirect
+                display.style.visibility = 'hidden';
+                setTimeout(() => {
+                    window.location.href = "{% url 'runtest:collect_response' test_id=test.id stimulus_id=stimulus.id %}";
+                }, 500);
+            }
+        }
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="container text-center mt-5">
+    <div id="stimulus-display" 
+        style="font-size: 5rem; 
+               margin: 2rem 0;">
+    </div>
+</div>
+{% endblock %}

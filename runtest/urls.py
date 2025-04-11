@@ -21,6 +21,13 @@ urlpatterns = [
     path("instructions/<int:test_id>/", views.instructions, name="instructions"),
     path("practice/<int:test_id>/", views.practice, name="practice"),
     path("practice_complete/<int:test_id>/", views.practice_complete, name="practice_complete"),
+    path('test/<int:test_id>/', views.test, name='test'),
     path("test_complete/<int:test_id>/", views.test_complete, name="test_complete"),
+    
+    path("countdown/<int:test_id>/<str:stimulus_type>/", views.countdown, name="countdown"),
+    path("next/<int:test_id>/<int:stimulus_id>/", views.next_stimulus, name="next_stimulus"),
+    path("display/<int:test_id>/<int:stimulus_id>/", views.display_stimulus, name="display_stimulus"),
+    path("respond/<int:test_id>/<int:stimulus_id>/", views.collect_response, name="collect_response"),
+    path("save_response/<int:test_id>/<int:stimulus_id>/", views.save_response, name="save_response"),
 
 ] 

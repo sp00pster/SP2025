@@ -1,0 +1,49 @@
+{% extends "runtest/base.html" %}
+
+{% block title %}Get Ready - PPST{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const countdownElement = document.getElementById('countdown');
+        let count = 3;
+        
+        function updateCountdown() {
+            if (count > 0) {
+                countdownElement.textContent = count;
+                count--;
+                setTimeout(updateCountdown, 1500);
+            } else {
+                countdownElement.textContent = "START";
+                setTimeout(function() {
+                    // Always redirect to display_stimulus since we've pre-validated
+                    window.location.href = "{% url 'runtest:display_stimulus' test_id=test.id stimulus_id=first_stimulus_id %}";
+                }, 1000);
+            }
+        }
+        
+        // Speak the countdown
+        if ('speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(
+                "Get ready. The test will start in 3, 2, 1"
+            );
+            
+            // Set language from test configuration
+            utterance.lang = '{{ test.language|default:"en-US" }}';
+            window.speechSynthesis.speak(utterance);
+        }
+        
+        updateCountdown();
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="container text-center mt-5">
+    <h1>Get Ready</h1>
+    <div id="countdown" 
+         style="font-size: 5rem;
+                margin: 2rem 0;">
+    </div>
+</div>
+{% endblock %}

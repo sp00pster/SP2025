@@ -1,29 +1,41 @@
 {% extends "runtest/base.html" %}
 
-{% block title %}Instructions - PPST{% endblock %}
-
 {% block content %}
-<div class="instructions">
-    <h1 class="text-center mb-4">Instructions</h1>
-    <p><strong>Understanding the Test:</strong></p>
-    <p>You will be shown a sequence of numbers and letters. Please reorder them in ascending order for numbers and alphabetical order for letters.</p>
-    <p><strong>Example:</strong> For the sequence "K 7 2 B," the correct order is "2 7 B K".</p>
-    <p><strong>Test Structure:</strong></p>
-    <ul>
-        <li>You will complete two practice sequences.</li>
-        <li>After the practice, you will complete 6 number-only sequences and 6 mixed sequences (numbers and letters).</li>
-        <li>Sound is required for this test.</li>
-    </ul>
-    <div class="d-flex justify-content-end mt-4">
-        <a href="{% url 'runtest:practice' test_id=test.id %}" class="btn btn-primary">Next</a>
+<div class="container text-center mt-5">
+    <h1>Test Instructions</h1>
+    
+    <div class="instructions-content mb-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h4 class="card-title">What to Expect</h4>
+                <ul class="text-start">
+                    <li>You will be shown a sequence of numbers and letters. Please reorder them in ascending order for numbers and alphabetical order for letters.</li>
+                    <li><strong>Example:</strong> For the sequence "K 7 2 B," the correct order is "2 7 B K".</li>
+                    <li><strong>Test Structure:</strong></li>
+                        <ul>
+                            <li>You will complete two practice sequences.</li>
+                            <li>After the practice, you will complete 6 number-only sequences and 6 mixed sequences (numbers and letters).</li>
+                            <li>Sound is required for this test.</li>
+                        </ul>
+                        <div class="d-flex justify-content-end mt-4">
+                </ul>
+            </div>
+        </div>
+        
+        <div class="alert alert-info">
+            <strong>Note:</strong> The practice results are not recorded
+        </div>
     </div>
+    
+    <form action="{% if practice_completed %}{% url 'runtest:test' test_id=test.id %}{% else %}{% url 'runtest:practice' test_id=test.id %}{% endif %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-lg">
+            {% if practice_completed %}
+                Begin Actual Test
+            {% else %}
+                Start Practice Session
+            {% endif %}
+        </button>
+    </form>
 </div>
-
-<style>
-    .instructions {
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 20px;
-    }
-</style>
 {% endblock %}

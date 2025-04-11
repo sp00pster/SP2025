@@ -48,6 +48,22 @@
         .font-medium { font-size: 18px; }
         .font-large { font-size: 24px; }
 
+        .stimulus-display {
+            visibility: hidden;  /* Start hidden */
+            min-height: 100px;  /* Prevent layout shift */
+        }
+
+        .response-button {
+            transition: all 0.2s ease;
+            opacity: 0.9;
+        }
+
+        .response-button.active {
+            transform: scale(1.1);
+            opacity: 1;
+            z-index: 1;
+        }
+
     </style>
     {% block extra_css %}{% endblock %}
 </head>
