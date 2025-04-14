@@ -2,7 +2,7 @@ import os
 import django
 import random
 from django.contrib.auth.models import User
-from basic.models import *
+from doctor.models import *
 
 # Set up Django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'myproject.settings')
