@@ -1,5 +1,7 @@
 {% extends "runtest/base.html" %}
 
+{% load static %}
+
 {% block title %}Instructions - PPST{% endblock %}
 
 {% block content %}
@@ -14,9 +16,10 @@
         <li>After the practice, you will complete 6 number-only sequences and 6 mixed sequences (numbers and letters).</li>
         <li>Sound is required for this test.</li>
     </ul>
-    <div class="d-flex justify-content-end mt-4">
-        <a href="{% url 'runtest:practice' test_id=test.id %}" class="btn btn-primary">Next</a>
-    </div>
+    <form id="startForm" action="{% url 'runtest:practice' test_id=test.id %}" method="get">
+        <button type="button" onclick="playSound()" class="btn btn-primary btn-lg">
+            Next
+        </button>
 </div>
 
 <style>

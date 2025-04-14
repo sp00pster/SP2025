@@ -1,13 +1,17 @@
 {% extends "runtest/base.html" %}
 
+{% load static %}
+
 {% block title %}Test Start Screen - PPST{% endblock %}
 
 {% block content %}
 <div class="container text-center d-flex flex-column justify-content-center align-items-center vh-100">
     <h1 class="display-4 mb-4">Welcome to the Philadelphia Pointing Span Test</h1>
     <p class="lead mb-5">This test measures cognitive abilities such as memory and sequence recall.</p>
-    <form action="{% url 'runtest:configuration' test_id=test.id %}" method="get">
-        <button type="submit" class="btn btn-primary btn-lg">Start Test</button>
-    </form>
+    <form id="startForm" action="{% url 'runtest:configuration' test_id=test.id %}" method="get">
+      <button type="button" onclick="playSound()" class="btn btn-primary btn-lg">
+          Start Test
+      </button>
+  </form>
 </div>
 {% endblock %}
