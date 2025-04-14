@@ -1,3 +1,5 @@
+{% load static %}
+
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -41,28 +43,42 @@
         }
     </style>
 </head>
+
+<script>
+    function playSound() {
+      const sound = document.getElementById('buttonSound');
+  
+      if (sound) {
+        sound.currentTime = 0;
+        sound.play().catch(err => console.error("Sound failed to play:", err));
+      }
+    }
+  </script>
+
 <body>
+    <audio id="buttonSound" src="{% static 'runtest/button_press.mp3' %}" preload="auto"></audio>
+
     <h1>Test</h1>
     <div class="button-container">
         <!--------- Top row buttons ----------->
-        <button class="toggle-button">1</button>
-        <button class="toggle-button">2</button>
-        <button class="toggle-button">3</button>
-        <button class="toggle-button">4</button>
-        <button class="toggle-button">6</button>
-        <button class="toggle-button">7</button>
-        <button class="toggle-button">8</button>
-        <button class="toggle-button">9</button>
+        <button onclick="playSound()" class="toggle-button">1</button>
+        <button onclick="playSound()" class="toggle-button">2</button>
+        <button onclick="playSound()" class="toggle-button">3</button>
+        <button onclick="playSound()" class="toggle-button">4</button>
+        <button onclick="playSound()" class="toggle-button">6</button>
+        <button onclick="playSound()" class="toggle-button">7</button>
+        <button onclick="playSound()" class="toggle-button">8</button>
+        <button onclick="playSound()" class="toggle-button">9</button>
         
         <!--------- Bottom row buttons -------->
-        <button class="toggle-button">b</button>
-        <button class="toggle-button">f</button>
-        <button class="toggle-button">k</button>
-        <button class="toggle-button">m</button>
-        <button class="toggle-button">r</button>
-        <button class="toggle-button">u</button>
-        <button class="toggle-button">x</button>
-        <button class="toggle-button">y</button>
+        <button onclick="playSound()" class="toggle-button">b</button>
+        <button onclick="playSound()" class="toggle-button">f</button>
+        <button onclick="playSound()" class="toggle-button">k</button>
+        <button onclick="playSound()" class="toggle-button">m</button>
+        <button onclick="playSound()" class="toggle-button">r</button>
+        <button onclick="playSound()" class="toggle-button">u</button>
+        <button onclick="playSound()" class="toggle-button">x</button>
+        <button onclick="playSound()" class="toggle-button">y</button>
     </div>
 
     <div class="data-container">

@@ -1,5 +1,7 @@
 {% extends "runtest/base.html" %}
 
+{% load static %}
+
 {% block title %}Practice Complete - PPST{% endblock %}
 
 {% block extra_css %}
@@ -23,8 +25,8 @@
     <div class="container text-center">
         <h1 class="display-4 mb-4">Practice is Complete!</h1>
         <p class="lead mb-5">Once you are ready to start the test, click the <b>Start Test</b> button.</p>
-        <form action="{% url 'runtest:test_complete' test_id=test.id %}" method="get">
-            <button type="submit" class="btn btn-primary btn-lg btn-start-test">Start Test</button>
+        <form id="startForm" action="{% url 'runtest:test_complete' test_id=test.id %}" method="get">
+            <button onclick="playSound()" type="button" class="btn btn-primary btn-lg btn-start-test">Start Test</button>
         </form>
     </div>
 </div>
