@@ -4,9 +4,10 @@ from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
 from django.urls import reverse
 from doctor.models import Doctor, Notification
-from runtest.models import Test, Result
+from runtest.models import Test, Result, Response, Stimulus
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count
 
 def index(request):
     return HttpResponse("Hello, world. You're at the basic index.")
@@ -57,8 +58,17 @@ def homepage(request):
         
         # Get tests and results
         tests = Test.objects.filter(doctor=doctor).order_by('-created_time')
-        completed_tests = tests.filter(end_time__isnull=False)
-        pending_tests = tests.filter(end_time__isnull=True)
+        
+        # Calculate completion status for all tests
+        total_stimuli = Stimulus.objects.filter(is_practice=False).count()
+        for test in tests:
+            response_count = Response.objects.filter(test=test).count()
+            test.is_complete = response_count >= total_stimuli
+            test.response_count = response_count
+        
+        # Split into completed and pending based on response count
+        completed_tests = [test for test in tests if test.is_complete]
+        pending_tests = [test for test in tests if not test.is_complete]
         
         # Get test results
         results = Result.objects.filter(test__doctor=doctor).order_by('-test__end_time')
@@ -82,6 +92,14 @@ def test_history(request):
     try:
         doctor = Doctor.objects.get(username=request.user.username)
         tests = Test.objects.filter(doctor=doctor).order_by('-created_time')
+        
+        # Get response count for each test
+        total_stimuli = Stimulus.objects.filter(is_practice=False).count()
+        for test in tests:
+            response_count = Response.objects.filter(test=test).count()
+            test.is_complete = response_count >= total_stimuli
+            test.response_count = response_count
+            
     except Doctor.DoesNotExist:
         tests = []
     
@@ -111,14 +129,20 @@ def create_test(request):
 
             doctor = Doctor.objects.get(username=request.user.username)
             
-            # Create the test
+            # Get all configuration settings with defaults
+            language = request.POST.get('language', 'English')
+            voice = request.POST.get('voice', 'Default Voice')
+            font_size = request.POST.get('font_size', 'medium')
+            font_type = request.POST.get('font_type', 'arial')
+            
+            # Create the test with all configuration settings
             test = Test.objects.create(
                 doctor=doctor,
                 patient_age=patient_age,
-                language=request.POST.get('language'),
-                voice=request.POST.get('voice'),
-                font_size=request.POST.get('font_size'),
-                font_type=request.POST.get('font_type')
+                language=language,
+                voice=voice,
+                font_size=font_size,
+                font_type=font_type
             )
             
             # Generate test link
@@ -134,9 +158,10 @@ def create_test(request):
         except Exception as e:
             messages.error(request, f'Error: {str(e)}')
     
+    # Add choices to context for the form
     context['language_choices'] = [
         ('English', 'English'),
         ('German', 'German')
     ]
-
+    
     return render(request, "basic/create_test.html", context)
