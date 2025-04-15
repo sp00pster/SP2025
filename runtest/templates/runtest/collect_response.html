@@ -36,9 +36,9 @@
         font-size: 1.2rem;
     }
     .button-container {
-    opacity: 0;
-    animation: fadeIn 0.5s ease-in forwards;
-    animation-delay: 0.5s;
+        opacity: 0;
+        animation: fadeIn 0.5s ease-in forwards;
+        animation-delay: 0.5s;
     }
 
     @keyframes fadeIn {
@@ -50,8 +50,24 @@
 
 {% block extra_js %}
 <script>
+    // Function to get CSRF token from cookies
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
-        // Initialize response tracking (MOVE THESE OUTSIDE CLICK HANDLER)
+        // Initialize response tracking
         let response = [];
         let latencies = [];
         let startTime = Date.now();
@@ -74,15 +90,14 @@
 
         // Initialize buttons
         document.querySelectorAll('.response-button').forEach(btn => {
-            btn.disabled = true;
+            btn.disabled = false;
             btn.addEventListener('click', handleClick);
         });
 
         // Submit handler
         document.getElementById('submit-btn').addEventListener('click', function() {
-            
             if (response.length === 0) {
-                alert('Please make at least one selection before submitting!');
+                alert('{% if test.language == "German" %}Bitte wählen Sie mindestens eine Option aus!{% else %}Please make at least one selection before submitting!{% endif %}');
                 return;
             }
             
@@ -95,7 +110,7 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRFToken': '{{ csrf_token }}'
+                    'X-CSRFToken': getCookie('csrftoken')
                 },
                 body: JSON.stringify(data)
             })
@@ -104,17 +119,15 @@
                 return response.json();
             })
             .then(data => {
-                console.log('Server response:', data);
                 if (data.status === 'success') {
-                    // Force fresh navigation
                     window.location.href = "{% url 'runtest:next_stimulus' test_id=test.id stimulus_id=stimulus.id %}";
                 } else {
-                    alert('Error: ' + (data.message || 'Unknown error'));
+                    alert('{% if test.language == "German" %}Fehler: {% else %}Error: {% endif %}' + (data.message || '{% if test.language == "German" %}Unbekannter Fehler{% else %}Unknown error{% endif %}'));
                 }
             })
             .catch(error => {
                 console.error('Fetch error:', error);
-                alert('Submission failed. Please try again.');
+                alert('{% if test.language == "German" %}Übermittlung fehlgeschlagen. Bitte versuchen Sie es erneut.{% else %}Submission failed. Please try again.{% endif %}');
             });
         });
     });
@@ -123,12 +136,26 @@
 
 {% block content %}
 <div class="container text-center">
-    <h1>Your Response</h1>
+    <h1>
+        {% if test.language == "German" %}
+            Ihre Antwort
+        {% else %}
+            Your Response
+        {% endif %}
+    </h1>
     <p class="instructions">
         {% if stimulus.numbers_only %}
-            Click the numbers in order from smallest to largest.
+            {% if test.language == "German" %}
+                Klicken Sie die Zahlen in aufsteigender Reihenfolge von kleinster bis größter Zahl.
+            {% else %}
+                Click the numbers in order from smallest to largest.
+            {% endif %}
         {% else %}
-            Click the numbers first from smallest to largest, then the letters in alphabetical order.
+            {% if test.language == "German" %}
+                Klicken Sie zuerst die Zahlen in aufsteigender Reihenfolge, dann die Buchstaben in alphabetischer Reihenfolge.
+            {% else %}
+                Click the numbers first from smallest to largest, then the letters in alphabetical order.
+            {% endif %}
         {% endif %}
     </p>
     
@@ -156,6 +183,12 @@
         {% endif %}
     </div>
     
-    <button id="submit-btn" class="btn btn-primary submit-btn">Submit Response</button>
+    <button id="submit-btn" class="btn btn-primary submit-btn">
+        {% if test.language == "German" %}
+            Antwort absenden
+        {% else %}
+            Submit Response
+        {% endif %}
+    </button>
 </div>
 {% endblock %}

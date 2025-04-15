@@ -88,19 +88,26 @@
                 window.speechSynthesis.cancel();
                 const utterance = new SpeechSynthesisUtterance(speechContent);
                 
-                // Voice selection logic
+                // Voice selection logic (updated for German support)
                 const voices = window.speechSynthesis.getVoices();
+                const langCode = '{{ test.language|default:"en-US" }}' === 'German' ? 'de-DE' : 'en-US';
+                
                 if (voices.length > 0) {
-                    utterance.voice = voices.find(v => v.lang === '{{ test.language|default:"en-US" }}') || voices[0];
+                    // Try to find a voice matching the selected language
+                    utterance.voice = voices.find(v => v.lang === langCode) || voices[0];
+                    utterance.lang = langCode;  // Explicitly set language code
                 }
                 
                 window.speechSynthesis.speak(utterance);
             }
         }
-
-        // Load voices when available - automatic voicing
+    
+        // Load voices when available
         if ('speechSynthesis' in window) {
-            // window.speechSynthesis.onvoiceschanged = speakCurrentPage;
+            // Optional: Preload voices for reliability
+            window.speechSynthesis.onvoiceschanged = function() {
+                console.log("Voices loaded:", window.speechSynthesis.getVoices());
+            };
         }
     </script>
     {% block extra_js %}{% endblock %}

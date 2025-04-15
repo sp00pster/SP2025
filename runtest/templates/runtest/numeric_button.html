@@ -13,9 +13,11 @@
             margin-bottom: 20px;
         }
         .button-container {
-            display: flex;
-            justify-content: center;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
             gap: 10px;
+            max-width: 300px;
+            margin: 0 auto;
         }
         .toggle-button {
             width: 60px;
@@ -26,7 +28,10 @@
             background-color: yellow;
             cursor: pointer;
             border-radius: 8px;
-            transition: background-color 0.1s;
+            transition: background-color 0.1s, transform 0.1s;
+        }
+        .toggle-button:hover {
+            transform: scale(1.1); /* Slightly enlarges the button on hover */
         }
         .active {
             background-color: green;
@@ -35,6 +40,11 @@
         .data-container {
             margin-top: 20px;
             font-size: 20px;
+        }
+        .statistics {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
         }
     </style>
 </head>
@@ -54,6 +64,11 @@
     <div class="data-container">
         <div id="clicked-list">Clicked: </div>
         <div id="latency-list">Latency (ms): </div>
+    </div>
+
+    <div class="statistics">
+        <div id="avg-latency">Average Latency: 0 ms</div>
+        <div id="max-latency">Max Latency: 0 ms</div>
     </div>
 
     <audio id="click-sound" src="click.mp3"></audio> 
@@ -89,6 +104,12 @@
 
                 latencyTimes.push(latency);
                 document.getElementById('latency-list').textContent = "Latency (ms): " + latencyTimes.join(", ");
+                
+                // Calculate average and max latency
+                const avgLatency = latencyTimes.reduce((a, b) => a + b, 0) / latencyTimes.length;
+                const maxLatency = Math.max(...latencyTimes);
+                document.getElementById('avg-latency').textContent = "Average Latency: " + Math.round(avgLatency) + " ms";
+                document.getElementById('max-latency').textContent = "Max Latency: " + maxLatency + " ms";
                 
                 lastClickTime = currentTime;
 

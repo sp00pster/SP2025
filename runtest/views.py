@@ -101,6 +101,11 @@ def configuration(request, test_id):
         ('roboto', 'Roboto'),
         ('opendyslexic', 'OpenDyslexic')
     ]
+
+    voices = [
+        ('voice1', 'Voice 1'),
+        ('voice2', 'Voice 2')
+    ]
     
     if request.method == 'POST':
         test.language = request.POST.get('language', 'English')
@@ -112,6 +117,7 @@ def configuration(request, test_id):
     return render(request, 'runtest/configuration.html', {
         'test': test,
         'language_choices': languages,
+        'voice_choices': voices,
         'font_size_choices': font_sizes,
         'font_type_choices': font_types
     })
@@ -125,41 +131,28 @@ def instructions(request, test_id):
 
 def practice(request, test_id):
     test = get_object_or_404(Test, id=test_id)
-    current_phase = request.session.get(f'test_{test_id}_practice_phase', 'digit')
+    Stimulus.objects.filter(test=test, is_practice=True).delete()
     
-    # Always clear previous practice stimuli for this phase
-    Stimulus.objects.filter(test=test, is_practice=True, numbers_only=(current_phase == 'digit')).delete()
+    # Create exactly 2 practice stimuli (1 digit, 1 mixed)
+    Stimulus.create_random(test=test, is_practice=True, numbers_only=True, span=4)
+    Stimulus.create_random(test=test, is_practice=True, numbers_only=False, span=4)
     
-    # Create exactly 2 stimuli
-    for _ in range(2):
-        Stimulus.create_random(
-            test=test,
-            is_practice=True,
-            numbers_only=(current_phase == 'digit'),
-            span=4
-        )
-    
-    # Update session state
-    if current_phase == 'digit':
-        request.session[f'test_{test_id}_practice_phase'] = 'mixed'
-        return redirect('runtest:countdown', test_id=test.id, stimulus_type='digit')
-    else:
-        del request.session[f'test_{test_id}_practice_phase']
-        return redirect('runtest:practice_complete', test_id=test.id)
+    # Set session phase to practice
+    request.session[f'test_{test_id}_phase'] = 'practice'
+    return redirect('runtest:countdown', test_id=test.id, stimulus_type='digit')
 
 def test(request, test_id):
     test = get_object_or_404(Test, id=test_id)
     Stimulus.objects.filter(test=test, is_practice=False).delete()
     
-    # Create 6 digit and 6 mixed test stimuli
-    spans = [4, 4, 4, 5, 5, 5]
-    for span in spans:
-        # Digit-only test stimuli
+    # Create 6 digit (3x4, 3x5)
+    for span in [4]*3 + [5]*3:
         Stimulus.create_random(test=test, is_practice=False, numbers_only=True, span=span)
-        # Mixed test stimuli
+    
+    # Create 6 mixed (3x4, 3x5)
+    for span in [4]*3 + [5]*3:
         Stimulus.create_random(test=test, is_practice=False, numbers_only=False, span=span)
     
-    request.session[f'test_{test_id}_phase'] = 'test'
     return redirect('runtest:countdown', test_id=test.id, stimulus_type='digit')
 
 def practice_complete(request, test_id):
@@ -196,17 +189,16 @@ def numeric_button(request):
 def countdown(request, test_id, stimulus_type):
     test = get_object_or_404(Test, id=test_id)
     
-    # Get phase from session with proper fallback
-    phase = request.session.get(f'test_{test_id}_phase', 'practice')
-    is_practice = phase == 'practice'
+    # Determine phase
+    is_practice = not test.practice_completed
     
-    # Get first stimulus with proper ordering
+    # Get first stimulus of requested type
     first_stimulus = Stimulus.objects.filter(
         test=test,
         numbers_only=(stimulus_type == 'digit'),
         is_practice=is_practice
-    ).order_by('created_at').first()
-    
+    ).order_by('id').first()
+
     if not first_stimulus:
         return redirect('runtest:practice_complete' if is_practice else 'runtest:test_complete', 
                       test_id=test.id)
@@ -257,22 +249,25 @@ def next_stimulus(request, test_id, stimulus_id):
     test = get_object_or_404(Test, id=test_id)
     current = get_object_or_404(Stimulus, id=stimulus_id)
     
-    # Get remaining stimuli of same type
-    remaining = Stimulus.objects.filter(
+    # Get next stimulus in sequence
+    next_stim = Stimulus.objects.filter(
         test=test,
         is_practice=current.is_practice,
-        numbers_only=current.numbers_only,
         id__gt=current.id
-    ).count()
+    ).order_by('numbers_only', 'id').first()
 
-    if remaining == 0 and current.is_practice:
-        if request.session.get(f'test_{test_id}_practice_phase') == 'mixed':
-            return redirect('runtest:practice', test_id=test.id)
-        return redirect('runtest:practice_complete', test_id=test.id)
+    if next_stim:
+        return redirect('runtest:countdown',
+                      test_id=test.id,
+                      stimulus_type='digit' if next_stim.numbers_only else 'mixed')
     
-    return redirect('runtest:countdown',
-                  test_id=test.id,
-                  stimulus_type='digit' if current.numbers_only else 'mixed')
+    # No more stimuli - complete phase
+    if current.is_practice:
+        test.practice_completed = True
+        test.save()
+        return redirect('runtest:practice_complete', test_id=test.id)
+    else:
+        return redirect('runtest:test_complete', test_id=test.id)
 
 def collect_response(request, test_id, stimulus_id):
     test = Test.objects.get(id=test_id)
@@ -286,7 +281,10 @@ def collect_response(request, test_id, stimulus_id):
 def save_response(request, test_id, stimulus_id):
     if request.method == 'POST':
         try:
+            print(f"Raw request body: {request.body}")  # Debug logging
             data = json.loads(request.body)
+            print(f"Parsed data: {data}")  # Debug logging
+            
             test = Test.objects.get(id=test_id)
             stimulus = Stimulus.objects.get(id=stimulus_id)
             
@@ -294,7 +292,7 @@ def save_response(request, test_id, stimulus_id):
             latencies = data.get('latencies', [])
             avg_latency = sum(latencies)/len(latencies) if latencies else 0.0
             
-            Response.objects.create(
+            response = Response.objects.create(
                 stimulus=stimulus,
                 test=test,
                 response=''.join(data.get('response', [])),
@@ -302,10 +300,12 @@ def save_response(request, test_id, stimulus_id):
                 accuracy=calculate_accuracy(stimulus, ''.join(data.get('response', []))),
                 avg_latency=avg_latency
             )
+            print(f"Created response: {response}")  # Debug logging
             return JsonResponse({'status': 'success'})
         except Exception as e:
-            return JsonResponse({'status': 'error', 'message': str(e)})
-    return JsonResponse({'status': 'error'})
+            print(f"Error saving response: {str(e)}")  # Debug logging
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    return JsonResponse({'status': 'error', 'message': 'Invalid method'}, status=405)
 
 def calculate_accuracy(stimulus, response):
     # Compare with ordered_sequence string

@@ -9,22 +9,29 @@
         const sequence = '{{ stimulus.sequence|escapejs }}'.split('');
         const display = document.getElementById('stimulus-display');
         let index = 0;
-        
+
         // Initial delay before first character
         setTimeout(showNextCharacter, 500);
-    
+
         function showNextCharacter() {
             if (index < sequence.length) {
                 display.textContent = sequence[index];
                 display.style.visibility = 'visible';
-                
+
                 // Speak character
                 if ('speechSynthesis' in window) {
+                    const langInput = '{{ test.language|default:"English" }}';
+                    const langMap = {
+                        "English": "en-US",
+                        "German": "de-DE"
+                    };
+                    const voiceLang = langMap[langInput] || "en-US";
+
                     const utterance = new SpeechSynthesisUtterance(sequence[index]);
-                    utterance.lang = '{{ test.language|default:"en-US" }}';
+                    utterance.lang = voiceLang;
                     window.speechSynthesis.speak(utterance);
                 }
-    
+
                 // Schedule next character
                 index++;
                 setTimeout(showNextCharacter, 1500);

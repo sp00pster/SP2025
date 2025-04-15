@@ -2,6 +2,7 @@ from django.db import models
 from django.forms import ValidationError
 from doctor.models import Doctor
 import random
+import json
 
 class Test(models.Model):
     doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE)
@@ -15,7 +16,6 @@ class Test(models.Model):
     end_time = models.DateTimeField(null=True, blank=True)
     language = models.CharField(max_length=50, default='English')
     # Moved from Configuration
-    voice = models.CharField(max_length=50, default='Default Voice')
     font_size = models.CharField(max_length=20, default='medium', 
                                choices=[('small', 'Small'), 
                                        ('medium', 'Medium'), 
@@ -24,6 +24,8 @@ class Test(models.Model):
                                choices=[('times', 'Times New Roman'),
                                        ('arial', 'Arial'),
                                        ('roboto', 'Roboto')])
+    voice = models.CharField(max_length=50, default='voice1',
+                        choices=[('voice1', 'Voice 1'), ('voice2', 'Voice 2')])
 
     def __str__(self):
         return f"Test {self.id} for {self.doctor}"
@@ -35,27 +37,20 @@ class StimulusManager(models.Manager):
         
         # Create 2 digit-only practice stimuli
         for _ in range(2):
-            sequence = random.sample(ALLOWED_DIGITS, k=4)  # 4-span
-            stimuli.append(self.create(
+            stimuli.append(Stimulus.create_random(
                 test=test,
-                numbers_only=True,
                 is_practice=True,
-                sequence=sequence,
-                ordered_sequence=sorted(sequence)
+                numbers_only=True,
+                span=4
             ))
         
         # Create 2 mixed practice stimuli
         for _ in range(2):
-            digits = random.sample(ALLOWED_DIGITS, k=2)
-            letters = random.sample(ALLOWED_LETTERS, k=2)
-            sequence = digits + letters
-            random.shuffle(sequence)
-            stimuli.append(self.create(
+            stimuli.append(Stimulus.create_random(
                 test=test,
-                numbers_only=False,
                 is_practice=True,
-                sequence=sequence,
-                ordered_sequence=sorted(digits) + sorted(letters)
+                numbers_only=False,
+                span=4
             ))
         
         return stimuli
@@ -64,65 +59,50 @@ class StimulusManager(models.Manager):
         """Create 6 digit-only and 6 mixed test stimuli"""
         stimuli = []
         
-        # Create 6 digit-only test stimuli (mix of 4-span and 5-span)
-        for span in [4, 4, 4, 5, 5, 5]:  # 3 of each span
-            sequence = random.sample(ALLOWED_DIGITS, k=span)
-            stimuli.append(self.create(
+        # Create 6 digit-only test stimuli
+        for span in [4, 4, 4, 5, 5, 5]:
+            stimuli.append(Stimulus.create_random(
                 test=test,
-                numbers_only=True,
                 is_practice=False,
-                sequence=sequence,
-                ordered_sequence=sorted(sequence)
+                numbers_only=True,
+                span=span
             ))
         
-        # Create 6 mixed test stimuli (mix of 4-span and 5-span)
-        for span in [4, 4, 4, 5, 5, 5]:  # 3 of each span
-            num_digits = max(2, span - 2)  # At least 2 digits
-            num_letters = span - num_digits
-            digits = random.sample(ALLOWED_DIGITS, k=num_digits)
-            letters = random.sample(ALLOWED_LETTERS, k=num_letters)
-            sequence = digits + letters
-            random.shuffle(sequence)
-            stimuli.append(self.create(
+        # Create 6 mixed test stimuli
+        for span in [4, 4, 4, 5, 5, 5]:
+            stimuli.append(Stimulus.create_random(
                 test=test,
-                numbers_only=False,
                 is_practice=False,
-                sequence=sequence,
-                ordered_sequence=sorted(digits) + sorted(letters)
+                numbers_only=False,
+                span=span
             ))
         
         return stimuli
-
 
 class Stimulus(models.Model):
     DIGITS = ['1', '2', '3', '4', '6', '7', '8', '9']
     LETTERS = ['B', 'F', 'K', 'M', 'R', 'U', 'X', 'Y']
     
-    test = models.ForeignKey('Test', on_delete=models.CASCADE, null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+    test = models.ForeignKey('Test', on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
     numbers_only = models.BooleanField()
     is_practice = models.BooleanField()
-    sequence = models.JSONField()
-    ordered_sequence = models.JSONField()
+    sequence = models.CharField(max_length=50)
+    ordered_sequence = models.CharField(max_length=50)
+    span_length = models.PositiveSmallIntegerField(default=4)
 
     class Meta:
         ordering = ['is_practice', 'numbers_only', 'id']
 
-    def __str__(self):
-        type_str = 'Practice' if self.is_practice else 'Test'
-        content_str = 'Digits' if self.numbers_only else 'Mixed'
-        return f"{type_str} {content_str} Stimulus"
-
     @classmethod
     def create_random(cls, test, is_practice, numbers_only, span=None):
         span = span or random.choice([4, 5])
-        sequence = []  # Initialize sequence
         
         if numbers_only:
             sequence = random.sample(cls.DIGITS, span)
             ordered = sorted(sequence)
         else:
-            num_digits = max(2, random.randint(2, span-2))  # Fix syntax error here
+            num_digits = max(2, span - 2)
             num_letters = span - num_digits
             digits = random.sample(cls.DIGITS, num_digits)
             letters = random.sample(cls.LETTERS, num_letters)
@@ -134,28 +114,11 @@ class Stimulus(models.Model):
             test=test,
             is_practice=is_practice,
             numbers_only=numbers_only,
-            sequence=''.join(sequence),  # Now always defined
-            ordered_sequence=''.join(ordered)
-        )
+            sequence=''.join(sequence),
+            ordered_sequence=''.join(ordered),
+            span_length=span
+        )  
 
-    def clean(self):
-        """Validate stimulus data"""
-        # Convert string to list for validation
-        sequence_chars = list(self.sequence)
-        ordered_chars = list(self.ordered_sequence)
-        
-        allowed = set(self.DIGITS + ([] if self.numbers_only else self.LETTERS))
-        if any(char not in allowed for char in sequence_chars):
-            raise ValidationError("Invalid characters for stimulus type")
-
-    def save(self, *args, **kwargs):
-        self.full_clean()
-        super().save(*args, **kwargs)
-
-    @property
-    def span(self):
-        return len(self.sequence)
-    
 class Response(models.Model):
     stimulus = models.ForeignKey(Stimulus, on_delete=models.CASCADE, related_name='responses')
     test = models.ForeignKey(Test, on_delete=models.CASCADE)
