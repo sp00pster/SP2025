@@ -1,56 +1,75 @@
 {% extends "runtest/base.html" %}
 
-{% block title %}Get Ready - PPST{% endblock %}
-
 {% block extra_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const countdownElement = document.getElementById('countdown');
+        const isGerman = "{{ test.language }}" === "German";
         let count = 3;
+
+        // Countdown configuration
+        const countdownConfig = {
+            sequence: [3, 2, 1],
+            finalText: {
+                en: "GO!",
+                de: "LOS!"
+            },
+            speechRate: 0.8,  // Slower speech rate (default is 1)
+            countDuration: 1500,  // 1.5 seconds per number
+            finalDuration: 1000   // 1 second on GO/LOS
+        };
 
         function updateCountdown() {
             if (count > 0) {
-                countdownElement.textContent = count;
+                // Update display
+                countdownElement.textContent = countdownConfig.sequence[3 - count];
+                
+                // Speak number
+                speakNumber(countdownConfig.sequence[3 - count]);
+                
                 count--;
-                setTimeout(updateCountdown, 1500);
+                setTimeout(updateCountdown, countdownConfig.countDuration);
             } else {
-                countdownElement.textContent = "START";
-                setTimeout(function() {
+                countdownElement.textContent = countdownConfig.finalText[isGerman ? 'de' : 'en'];
+                speakFinal();
+                setTimeout(() => {
                     window.location.href = "{% url 'runtest:display_stimulus' test_id=test.id stimulus_id=first_stimulus_id %}";
-                }, 1000);
+                }, countdownConfig.finalDuration);
             }
         }
 
-        // Speak the countdown
-        if ('speechSynthesis' in window) {
-            const langInput = '{{ test.language|default:"English" }}';
-            const langMap = {
-                "English": "en-US",
-                "German": "de-DE"
-            };
-            const voiceLang = langMap[langInput] || "en-US";
-
-            const utterance = new SpeechSynthesisUtterance(
-                voiceLang === "de-DE"
-                ? "Bereit machen. Der Test beginnt in 3, 2, 1"
-                : "Get ready. The test will start in 3, 2, 1"
-            );
-            utterance.lang = voiceLang;
-
-            window.speechSynthesis.speak(utterance);
+        function speakNumber(number) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(number.toString());
+                utterance.lang = isGerman ? "de-DE" : "en-US";
+                utterance.rate = countdownConfig.speechRate;
+                window.speechSynthesis.speak(utterance);
+            }
         }
 
+        function speakFinal() {
+            if ('speechSynthesis' in window) {
+                const text = isGerman ? "Los!" : "Go!";
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = isGerman ? "de-DE" : "en-US";
+                utterance.rate = countdownConfig.speechRate;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Start countdown
         updateCountdown();
     });
 </script>
 {% endblock %}
 
 {% block content %}
+<!-- Keep existing content -->
 <div class="container text-center mt-5">
-    <h1>Get Ready</h1>
     <div id="countdown" 
          style="font-size: 5rem;
-                margin: 2rem 0;">
+                margin: 2rem 0;
+                min-height: 120px;">
     </div>
 </div>
 {% endblock %}
