@@ -45,12 +45,8 @@
 
 {% block content %}
 <div class="config-container">
-    <h1 class="text-center mb-4">
-        {% if test.language == "German" %}
-            Einstellungen anpassen
-        {% else %}
-            Customize Your Settings
-        {% endif %}
+    <h1 class="text-center mb-4" data-en="Customize Your Settings" data-de="Einstellungen anpassen">
+        {% if test.language == "German" %}Einstellungen anpassen{% else %}Customize Your Settings{% endif %}
     </h1>
 
     <form method="post">
@@ -58,19 +54,18 @@
 
         <!-- Language Selection -->
         <div class="config-option mb-4">
-            <div class="option-title">
-                {% if test.language == "German" %}
-                    Sprache
-                {% else %}
-                    Language
-                {% endif %}
+            <div class="option-title" data-en="Language" data-de="Sprache">
+                {% if test.language == "German" %}Sprache{% else %}Language{% endif %}
             </div>
             <div class="option-values">
                 {% for choice in language_choices %}
                 <label class="option-value {% if test.language == choice.0 %}selected{% endif %}">
                     <input type="radio" name="language" value="{{ choice.0 }}"
                            {% if test.language == choice.0 %}checked{% endif %}>
-                    {{ choice.1 }}
+                    <span data-en="{{ choice.1 }}" 
+                          data-de="{% if choice.0 == 'English' %}Englisch{% else %}Deutsch{% endif %}">
+                        {{ choice.1 }}
+                    </span>
                 </label>
                 {% endfor %}
             </div>
@@ -78,19 +73,17 @@
 
         <!-- Font Size Selection -->
         <div class="config-option mb-4">
-            <div class="option-title">
-                {% if test.language == "German" %}
-                    Schriftgröße
-                {% else %}
-                    Font Size
-                {% endif %}
+            <div class="option-title" data-en="Font Size" data-de="Schriftgröße">
+                {% if test.language == "German" %}Schriftgröße{% else %}Font Size{% endif %}
             </div>
             <div class="option-values">
                 {% for choice in font_size_choices %}
                 <label class="option-value {% if test.font_size == choice.0 %}selected{% endif %}">
                     <input type="radio" name="font_size" value="{{ choice.0 }}"
                            {% if test.font_size == choice.0 %}checked{% endif %}>
-                    {{ choice.1 }}
+                    <span data-en="{{ choice.1 }}" data-de="{{ choice.1 }}">
+                        {{ choice.1 }}
+                    </span>
                 </label>
                 {% endfor %}
             </div>
@@ -98,19 +91,17 @@
 
         <!-- Font Type Selection -->
         <div class="config-option mb-4">
-            <div class="option-title">
-                {% if test.language == "German" %}
-                    Schriftart
-                {% else %}
-                    Font
-                {% endif %}
+            <div class="option-title" data-en="Font" data-de="Schriftart">
+                {% if test.language == "German" %}Schriftart{% else %}Font{% endif %}
             </div>
             <div class="option-values">
                 {% for choice in font_type_choices %}
                 <label class="option-value {% if test.font_type == choice.0 %}selected{% endif %} font-{{ choice.0 }}">
                     <input type="radio" name="font_type" value="{{ choice.0 }}"
                            {% if test.font_type == choice.0 %}checked{% endif %}>
-                    {{ choice.1 }}
+                    <span data-en="{{ choice.1 }}" data-de="{{ choice.1 }}">
+                        {{ choice.1 }}
+                    </span>
                 </label>
                 {% endfor %}
             </div>
@@ -118,31 +109,27 @@
 
         <!-- Voice Selection -->
         <div class="config-option mb-4">
-            <div class="option-title">
-                {% if test.language == "German" %}
-                    Stimme
-                {% else %}
-                    Voice
-                {% endif %}
+            <div class="option-title" data-en="Voice" data-de="Stimme">
+                {% if test.language == "German" %}Stimme{% else %}Voice{% endif %}
             </div>
             <div class="option-values">
                 {% for choice in voice_choices %}
                 <label class="option-value {% if test.voice == choice.0 %}selected{% endif %}">
                     <input type="radio" name="voice" value="{{ choice.0 }}"
                         {% if test.voice == choice.0 %}checked{% endif %}>
-                    {{ choice.1 }}
+                    <span data-en="{{ choice.1 }}" data-de="{{ choice.1 }}">
+                        {{ choice.1 }}
+                    </span>
                 </label>
                 {% endfor %}
             </div>
         </div>
 
         <div class="text-end">
-            <button type="submit" class="btn btn-primary btn-lg px-4">
-                {% if test.language == "German" %}
-                    Einstellungen speichern
-                {% else %}
-                    Save Settings
-                {% endif %}
+            <button type="submit" class="btn btn-primary btn-lg px-4" 
+                    data-en="Save Settings" 
+                    data-de="Einstellungen speichern">
+                {% if test.language == "German" %}Einstellungen speichern{% else %}Save Settings{% endif %}
             </button>
         </div>
     </form>
@@ -152,29 +139,47 @@
 {% block extra_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Handle all option clicks
         document.querySelectorAll('.option-value').forEach(option => {
             option.addEventListener('click', function () {
                 const radio = this.querySelector('input[type="radio"]');
                 radio.checked = true;
 
                 // Update visual selection
-                this.parentNode.querySelectorAll('.option-value').forEach(opt => opt.classList.remove('selected'));
+                this.parentNode.querySelectorAll('.option-value').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
                 this.classList.add('selected');
 
-                // Update font type preview
+                // Handle font type changes
                 if (radio.name === 'font_type') {
                     document.body.className = document.body.className
                         .replace(/\bfont-(times|arial|roboto|opendyslexic)\b/g, '')
                         + ' font-' + radio.value;
                 }
 
-                // Update font size preview
+                // Handle font size changes
                 if (radio.name === 'font_size') {
                     document.body.classList.remove('font-small', 'font-medium', 'font-large');
                     document.body.classList.add('font-' + radio.value);
                 }
+
+                // Handle language changes
+                if (radio.name === 'language') {
+                    const lang = radio.value;
+                    // Update all translatable elements
+                    document.querySelectorAll('[data-en], [data-de]').forEach(element => {
+                        const text = lang === 'German' 
+                            ? (element.dataset.de || element.textContent)
+                            : (element.dataset.en || element.textContent);
+                        if (text) element.textContent = text;
+                    });
+                }
             });
         });
+
+        // Initialize font classes from server-side values
+        document.body.classList.add(`font-{{ test.font_type }}`, `font-{{ test.font_size }}`);
     });
 </script>
 {% endblock %}
