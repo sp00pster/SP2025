@@ -63,13 +63,6 @@
                                     After the practice, you will complete 6 number-only sequences and 6 mixed sequences (numbers and letters).
                                 {% endif %}
                             </li>
-                            <li>
-                                {% if test.language == "German" %}
-                                    Ton wird für diesen Test benötigt.
-                                {% else %}
-                                    Sound is required for this test.
-                                {% endif %}
-                            </li>
                         </ul>
                 </ul>
             </div>
@@ -82,9 +75,9 @@
         <button type="submit" class="btn btn-primary btn-lg">
             {% if practice_completed %}
                 {% if test.language == "German" %}
-                    Beginne den tatsächlichen Test
+                    Beginne den Übungstest
                 {% else %}
-                    Begin Actual Test
+                    Begin Practice Test
                 {% endif %}
             {% else %}
                 {% if test.language == "German" %}
