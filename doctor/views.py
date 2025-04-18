@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
@@ -165,3 +165,22 @@ def create_test(request):
     ]
     
     return render(request, "doctor/create_test.html", context)
+
+@login_required(login_url='doctor:doctor')
+def test_statistics(request, test_id):
+    test = get_object_or_404(Test, id=test_id)
+    
+    # Compute or retrieve statistic data.
+    # This is a placeholder; replace with your own logic to calculate charts data.
+    statistics_data = {
+        "stimulus_latency": [response.avg_latency for response in test.response_set.all()],
+        "stimulus_accuracy": [response.accuracy for response in test.response_set.all()],
+        "avg_accuracy": test.result.accuracy if hasattr(test, 'result') else None,
+        "avg_latency": test.result.avg_latency if hasattr(test, 'result') else None,
+    }
+    
+    context = {
+         'test': test,
+         'statistics_data': statistics_data
+    }
+    return render(request, 'doctor/test_statistics.html', context)
