@@ -179,13 +179,19 @@ def send_email(request):
 
         try:
             send_mail(
-                'Your Test Link',
-                f'Here is your test link: {test_link}',
+                # Subject
+                'Your PPST Test Link',
+                # Message body
+                f'Here is your test link:\n {test_link}\n' + 
+                'Please do not reply to this email.\n\nThank you,\nPPST Team:\n' +
+                'Tyler Walker\nNeiloy Hossain\nJulie Gerber\nLisa Dane\nTony Chen\nMaddy Kunkle\nTrevor Wolffe',
+                
+                # From email
                 'ppstseniorproj@gmail.com',
                 [recipient_email],
                 fail_silently=False,
             )
-            messages.success(request, f'Email sent to {recipient_email}')
+            messages.success(request, f'Email sent!')
         except Exception as e:
             messages.error(request, f'Failed to send email: {e}')
 

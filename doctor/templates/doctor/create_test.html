@@ -129,7 +129,9 @@
                                 <div class="col-auto">
                                     <form method="post" action="{% url 'doctor:send_email' %}">
                                         {% csrf_token %}
-                                        <button type="submit" class="btn btn-outline-primary">Send Link as Email</button>
+                                        <input type="hidden" name="email" value="{{ patient_email }}">
+                                        <input type="hidden" name="test_link" value="{{ test_link }}">
+                                        <button type="submit" class="btn btn-outline-primary">Send Email</button>
                                     </form>
                                 </div>
                             </div>
