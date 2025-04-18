@@ -8,6 +8,8 @@ from runtest.models import Test, Result, Response, Stimulus
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
+from django.core.mail import send_mail
+from django.shortcuts import redirect
 
 def index(request):
     return HttpResponse("Hello, world. You're at the doctor index.")
@@ -126,6 +128,9 @@ def create_test(request):
             except ValueError:
                 messages.error(request, 'Invalid age value')
                 return render(request, "doctor/create_test.html", context)
+            
+            # Validate email
+            patient_email = request.POST.get("patient_email")
 
             doctor = Doctor.objects.get(username=request.user.username)
             
@@ -152,6 +157,7 @@ def create_test(request):
             context['test'] = test
             context['test_link'] = test_link
             context['show_link'] = True
+            context['patient_email'] = patient_email
             
         except Doctor.DoesNotExist:
             messages.error(request, 'Doctor not found')
@@ -184,3 +190,22 @@ def test_statistics(request, test_id):
          'statistics_data': statistics_data
     }
     return render(request, 'doctor/test_statistics.html', context)
+
+def send_email(request):
+    if request.method == 'POST':
+        recipient_email = request.POST.get('email')
+        test_link = request.POST.get('test_link')
+
+        try:
+            send_mail(
+                'Your Test Link',
+                f'Here is your test link: {test_link}',
+                'ppstseniorproj@gmail.com',
+                [recipient_email],
+                fail_silently=False,
+            )
+            messages.success(request, f'Email sent to {recipient_email}')
+        except Exception as e:
+            messages.error(request, f'Failed to send email: {e}')
+
+    return redirect('doctor:create_test')
