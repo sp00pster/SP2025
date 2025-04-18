@@ -26,7 +26,7 @@
                 </div>
             {% endfor %}
         {% endif %}
-        <form action="{% url 'basic:login' %}" method="post" class="w-100" style="max-width: 400px;">
+        <form action="{% url 'doctor:login' %}" method="post" class="w-100" style="max-width: 400px;">
             <div class="mb-3 text-start">
                 <label for="username" class="form-label">Username</label>
                 <input type="text" class="form-control" id="username" name="username" value="{{ username }}" required>

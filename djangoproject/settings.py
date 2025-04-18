@@ -31,7 +31,6 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
-	'basic.apps.BasicConfig',
 	'doctor.apps.DoctorConfig',
 	'runtest.apps.RuntestConfig',
 	'viewresults.apps.ViewresultsConfig',
