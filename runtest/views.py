@@ -1,7 +1,8 @@
 from django.shortcuts import redirect, render, get_object_or_404
 from .models import Test, Stimulus, Response
 from doctor.models import Doctor
-from django.http import HttpResponse, Http404
+from django.http import HttpResponse, Http404, HttpResponseForbidden
+from django.utils import timezone
 # Create your views here.
 
 # I'm writing sample_display as if it does one stimulus (so, 4 or 5 characters)
@@ -76,6 +77,10 @@ def create_test(request, doctor_username):
 
 def start_test(request, test_id):
     test = Test.objects.get(id=test_id)
+
+    if test.completed:
+        return HttpResponseForbidden("This test has already been completed and cannot be retaken.")
+    
     return render(request, 'runtest/start_test.html', {'test': test})
 
 def configuration(request, test_id):
@@ -127,7 +132,13 @@ def practice_complete(request, test_id):
     return render(request, 'runtest/practice_complete.html', {'test': test})
 
 def test_complete(request, test_id):
-    test = Test.objects.get(id=test_id)
+    test = get_object_or_404(Test, id=test_id)
+
+    if not test.end_time:
+        test.end_time = timezone.now()
+        test.completed = True
+        test.save()
+
     return render(request, 'runtest/test_complete.html', {'test': test})
   
 def alpha_button(request):
