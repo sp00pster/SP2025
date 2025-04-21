@@ -73,18 +73,10 @@
     <form action="{% url 'runtest:practice' test_id=test.id %}" method="post">
         {% csrf_token %}
         <button type="submit" class="btn btn-primary btn-lg">
-            {% if practice_completed %}
-                {% if test.language == "German" %}
-                    Beginne den Übungstest
-                {% else %}
-                    Begin Practice Test
-                {% endif %}
+            {% if test.language == "German" %}
+                Starte die Übungseinheit
             {% else %}
-                {% if test.language == "German" %}
-                    Starte die Übungseinheit
-                {% else %}
-                    Start Practice Session
-                {% endif %}
+                Start Practice Session
             {% endif %}
         </button>
     </form>

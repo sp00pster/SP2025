@@ -1,0 +1,21 @@
+{% extends "runtest/base.html" %}
+
+{% block content %}
+<div class="container text-center mt-5">
+    <h1 class="display-4 mb-4">
+        {% if test.language == "German" %}
+            Gemischte Übung abgeschlossen!
+        {% else %}
+            Mixed Practice Complete!
+        {% endif %}
+    </h1>
+    <a href="{% url 'runtest:countdown' test_id=test.id phase='test_mixed' %}" 
+       class="btn btn-primary btn-lg">
+        {% if test.language == "German" %}
+            Zum gemischten Test
+        {% else %}
+            Start Mixed Test
+        {% endif %}
+    </a>
+</div>
+{% endblock %}

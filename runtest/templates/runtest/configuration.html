@@ -75,6 +75,23 @@
             </div>
         </div>
 
+        <!-- Automatic Voice -->
+        <div class="config-option mb-4">
+            <div class="option-title" data-en="Automatic Voice" data-de="Automatische Sprachausgabe">
+                {% if test.language == "German" %}Automatische Sprachausgabe{% else %}Automatic Voice{% endif %}
+            </div>
+            <div class="option-values">
+                <label class="option-value {% if test.auto_voice %}selected{% endif %}">
+                    <input type="radio" name="auto_voice" value="true" {% if test.auto_voice %}checked{% endif %}>
+                    <span data-en="On" data-de="Ein">{% if test.language == "German" %}Ein{% else %}On{% endif %}</span>
+                </label>
+                <label class="option-value {% if not test.auto_voice %}selected{% endif %}">
+                    <input type="radio" name="auto_voice" value="false" {% if not test.auto_voice %}checked{% endif %}>
+                    <span data-en="Off" data-de="Aus">{% if test.language == "German" %}Aus{% else %}Off{% endif %}</span>
+                </label>
+            </div>
+        </div>
+                
         <!-- Voice Selection -->
         <div class="config-option mb-4">
             <div class="option-title" data-en="Voice" data-de="Stimme">
@@ -106,6 +123,15 @@
 
 {% block extra_js %}
 <script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log("Current Configuration:");
+        console.log("Auto Voice:", "{{ test.auto_voice|yesno:'true,false' }}" === "true");
+        console.log("Selected Voice:", '{{ test.voice }}');
+        console.log("Language:", '{{ test.language }}');
+    });
+
+
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('.option-value').forEach(option => {
             option.addEventListener('click', function () {
@@ -149,3 +175,4 @@
     });
 </script>
 {% endblock %}
+
