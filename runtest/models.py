@@ -3,7 +3,7 @@ from doctor.models import Doctor
 
 class Test(models.Model):
     doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE)
-    practice_completed = models.BooleanField(default=False)
+    # practice_completed = models.BooleanField(default=False)
     test_completed = models.BooleanField(default=False)
     patient_age = models.IntegerField()
     created_time = models.DateTimeField(auto_now_add=True)
