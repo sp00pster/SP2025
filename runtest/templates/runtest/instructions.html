@@ -1,5 +1,7 @@
 {% extends "runtest/base.html" %}
 
+{% load static %}
+
 {% block content %}
 <div class="container text-center mt-5">
     <h1>
@@ -70,9 +72,9 @@
         
     </div>
     
-    <form action="{% url 'runtest:practice' test_id=test.id %}" method="post">
+    <form id="startForm" action="{% url 'runtest:practice' test_id=test.id %}" method="post">
         {% csrf_token %}
-        <button type="submit" class="btn btn-primary btn-lg">
+        <button type="submit" onclick="playSound()" class="btn btn-primary btn-lg">
             {% if test.language == "German" %}
                 Starte die Übungseinheit
             {% else %}

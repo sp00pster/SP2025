@@ -201,6 +201,7 @@ def test(request, test_id):
 
 def test_complete(request, test_id):
     test = get_object_or_404(Test, id=test_id)
+    # test.end_time = timezone.now()
     test.test_completed = True
     test.save()
     

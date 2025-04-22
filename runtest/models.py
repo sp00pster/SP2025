@@ -9,6 +9,7 @@ class Test(models.Model):
     created_time = models.DateTimeField(auto_now_add=True)
     start_time = models.DateTimeField(null=True, blank=True)
     end_time = models.DateTimeField(null=True, blank=True)
+    completed = models.BooleanField(default=False)
     language = models.CharField(max_length=50, default='English')
     font_size = models.CharField(max_length=20, default='medium', 
                                choices=[('small', 'Small'), ('medium', 'Medium'), ('large', 'Large')])

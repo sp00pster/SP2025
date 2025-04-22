@@ -1,5 +1,9 @@
 {% extends "runtest/base.html" %}
 
+{% load static %}
+
+{% load static %}
+
 {% block title %} 
     {% if test.language == "German" %}
         Übungssitzung - PPST
@@ -33,9 +37,9 @@
             You will practice 2 number sequences and 2 mixed sequences.
         {% endif %}
     </div>
-    <form action="{% url 'runtest:practice' test_id=test.id %}" method="post">
+    <form id="startForm" action="{% url 'runtest:practice' test_id=test.id %}" method="post">
         {% csrf_token %}
-        <button type="submit" class="btn btn-primary">
+        <button onclick="playSound()" type="button" class="btn btn-primary">
             {% if test.language == "German" %}
                 Beginne Übung
             {% else %}

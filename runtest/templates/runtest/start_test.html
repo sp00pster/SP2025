@@ -1,5 +1,9 @@
 {% extends "runtest/base.html" %}
 
+{% load static %}
+
+{% load static %}
+
 {% block title %}
     {% if test.language == "German" %}
         Teststartbildschirm - PPST
@@ -24,14 +28,16 @@
             This test measures cognitive abilities such as memory and sequence recall.
         {% endif %}
     </p>
-    <form action="{% url 'runtest:configuration' test_id=test.id %}" method="get">
-        <button type="submit" class="btn btn-primary btn-lg">
+    <form id="startForm" action="{% url 'runtest:configuration' test_id=test.id %}" method="get">
+      <button type="button" onclick="playSound()" class="btn btn-primary btn-lg">
+          
             {% if test.language == "German" %}
                 Test starten
             {% else %}
                 Start Test
             {% endif %}
-        </button>
-    </form>
+        
+      </button>
+  </form>
 </div>
 {% endblock %}
