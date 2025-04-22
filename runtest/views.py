@@ -124,7 +124,6 @@ def instructions(request, test_id):
     
     return render(request, 'runtest/instructions.html', {
         'test': test,
-        'practice_completed': test.practice_completed
     })
 
 def next_stimulus(request, test_id, stimulus_id):
