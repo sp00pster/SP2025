@@ -1,0 +1,75 @@
+{% extends "runtest/base.html" %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const countdownElement = document.getElementById('countdown');
+        const isGerman = "{{ test.language }}" === "German";
+        let count = 3;
+
+        // Countdown configuration
+        const countdownConfig = {
+            sequence: [3, 2, 1],
+            finalText: {
+                en: "GO!",
+                de: "LOS!"
+            },
+            speechRate: 0.7,  // Slower speech rate (default is 1)
+            countDuration: 1300,  // 1.5 seconds per number
+            finalDuration: 1000   // 1 second on GO/LOS
+        };
+
+        function updateCountdown() {
+            if (count > 0) {
+                // Update display
+                countdownElement.textContent = countdownConfig.sequence[3 - count];
+                
+                // Speak number
+                speakNumber(countdownConfig.sequence[3 - count]);
+                
+                count--;
+                setTimeout(updateCountdown, countdownConfig.countDuration);
+            } else {
+                countdownElement.textContent = countdownConfig.finalText[isGerman ? 'de' : 'en'];
+                speakFinal();
+                setTimeout(() => {
+                    window.location.href = "{% url 'runtest:display_stimulus' test_id=test.id stimulus_id=first_stimulus_id %}";
+                }, countdownConfig.finalDuration);
+            }
+        }
+
+        function speakNumber(number) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(number.toString());
+                utterance.lang = isGerman ? "de-DE" : "en-US";
+                utterance.rate = countdownConfig.speechRate;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function speakFinal() {
+            if ('speechSynthesis' in window) {
+                const text = isGerman ? "Los!" : "Go!";
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = isGerman ? "de-DE" : "en-US";
+                utterance.rate = countdownConfig.speechRate;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Start countdown
+        updateCountdown();
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<!-- Keep existing content -->
+<div class="container text-center mt-5">
+    <div id="countdown" 
+         style="font-size: 5rem;
+                margin: 2rem 0;
+                min-height: 120px;">
+    </div>
+</div>
+{% endblock %}

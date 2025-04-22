@@ -1,0 +1,21 @@
+{% extends "runtest/base.html" %}
+
+{% block content %}
+<div class="container text-center mt-5">
+    <h1 class="display-4 mb-4">
+        {% if test.language == "German" %}
+            Zahlenübung abgeschlossen!
+        {% else %}
+            Digit Practice Complete!
+        {% endif %}
+    </h1>
+    <a href="{% url 'runtest:countdown' test_id=test.id phase='test_digit' %}" 
+       class="btn btn-primary btn-lg">
+        {% if test.language == "German" %}
+            Zum Haupttest
+        {% else %}
+            Start Main Test
+        {% endif %}
+    </a>
+</div>
+{% endblock %}

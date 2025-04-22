@@ -1,11 +1,35 @@
 {% extends "runtest/base.html" %}
 
-{% block title %}Test Complete - PPST{% endblock %}
+{% block title %}
+    {% if test.language == "German" %}
+        Test abgeschlossen - PPST
+    {% else %}
+        Test Complete - PPST
+    {% endif %}
+{% endblock %}
 
 {% block content %}
 <div class="container text-center d-flex flex-column justify-content-center align-items-center vh-100">
-    <h1 class="display-4 mb-4">Test is Complete!</h1>
-    <p class="lead mb-5">Thank you for completing the test. Your results have been sent to the doctor.</p>
-    <p>You may close this tab.</p>
+    <h1 class="display-4 mb-4">
+        {% if test.language == "German" %}
+            Test abgeschlossen!
+        {% else %}
+            Test is Complete!
+        {% endif %}
+    </h1>
+    <p class="lead mb-5">
+        {% if test.language == "German" %}
+            Vielen Dank, dass Sie den Test abgeschlossen haben. Ihre Ergebnisse wurden an den Arzt gesendet.
+        {% else %}
+            Thank you for completing the test. Your results have been sent to the doctor.
+        {% endif %}
+    </p>
+    <p>
+        {% if test.language == "German" %}
+            Sie können diesen Tab schließen.
+        {% else %}
+            You may close this tab.
+        {% endif %}
+    </p>
 </div>
 {% endblock %}

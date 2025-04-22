@@ -49,6 +49,21 @@
         .font-medium { font-size: 18px; }
         .font-large { font-size: 24px; }
 
+        .stimulus-display {
+            min-height: 100px;  /* Prevent layout shift */
+        }
+
+        .response-button {
+            transition: all 0.2s ease;
+            opacity: 0.9;
+        }
+
+        .response-button.active {
+            transform: scale(1.1);
+            opacity: 1;
+            z-index: 1;
+        }
+
     </style>
     {% block extra_css %}{% endblock %}
 </head>
@@ -86,29 +101,65 @@
     
     <script>
         function speakCurrentPage() {
+            console.log("Attempting to speak...");
             const speechContent = document.querySelector('main').innerText
                 .replace(/\s+/g, ' ')
                 .trim();
-            
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(speechContent);
-                
-                // Voice selection logic
-                const voices = window.speechSynthesis.getVoices();
-                if (voices.length > 0) {
-                    utterance.voice = voices.find(v => v.lang === '{{ test.language|default:"en-US" }}') || voices[0];
-                }
-                
-                window.speechSynthesis.speak(utterance);
-            }
-        }
 
-        // Load voices when available - automatic voicing
-        if ('speechSynthesis' in window) {
-            // window.speechSynthesis.onvoiceschanged = speakCurrentPage;
+            if (!window.speechSynthesis) {
+                console.error("Speech synthesis not supported");
+                return;
+            }
+
+            // Get voices with retry logic
+            const voices = window.speechSynthesis.getVoices();
+            if (voices.length === 0) {
+                console.warn("No voices available, retrying...");
+                window.speechSynthesis.onvoiceschanged = () => {
+                    speakCurrentPage(); // Retry when voices load
+                };
+                return;
+            }
+
+            const langCode = '{{ test.language }}' === 'German' ? 'de-DE' : 'en-US';
+            const validVoices = voices.filter(v => v.lang === langCode);
+
+            // Fallback to first available voice if none match
+            const utterance = new SpeechSynthesisUtterance(speechContent);
+            utterance.voice = validVoices[0] || voices[0];
+            utterance.lang = langCode;
+
+            // Error handling
+            utterance.onerror = (err) => {
+                console.error("Speech Error:", err.error);
+            };
+
+            window.speechSynthesis.speak(utterance);
         }
+    
+        // Auto-voice on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const autoVoice = "{{ test.auto_voice|yesno:'true,false' }}" === "true";
+            
+            if (autoVoice) {
+                function initSpeech() {
+                    const voices = window.speechSynthesis.getVoices();
+                    if (voices.length > 0) {
+                        speakCurrentPage();
+                    } else {
+                        window.speechSynthesis.onvoiceschanged = initSpeech;
+                    }
+                }
+                initSpeech();
+            }
+        });
     </script>
+  
+    <script>
+        console.log("Speech Synthesis Supported:", !!window.speechSynthesis);
+        console.log("Voices Available:", window.speechSynthesis?.getVoices());
+    </script>
+
     {% block extra_js %}{% endblock %}
 </body>
 </html>

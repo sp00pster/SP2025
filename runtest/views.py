@@ -1,149 +1,213 @@
 from django.shortcuts import redirect, render, get_object_or_404
+from django.utils.safestring import mark_safe
+from django.http import Http404, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 from .models import Test, Stimulus, Response
 from doctor.models import Doctor
-from django.http import HttpResponse, Http404, HttpResponseForbidden
-from django.utils import timezone
-# Create your views here.
+import json
 
-# I'm writing sample_display as if it does one stimulus (so, 4 or 5 characters)
-def sample_display(request, value):
-    try:
-        test = Test.objects.get(id=value) # Since there is no configurations model anymore
-        stimulus = Stimulus.objects.all()[0]  # Or get the appropriate stimulus
-        
-        '''THIS SHOULD: cycle through all the characters, and call a function that
-        displays each character *and* a separate function that speaks each character.
-        I don't know how to have it do this repeatedly after a wait,
-        so for now it just calls the character display function, once.'''
-        return character_display(request, stimulus.sequence[0], test)
+PHASE_CONFIG = {
+    'practice_digit': {'min_id': 0, 'max_id': 1, 'complete_view': 'practice_digits_complete'},
+    'test_digit': {'min_id': 2, 'max_id': 7, 'complete_view': 'test_digits_complete'},
+    'practice_mixed': {'min_id': 8, 'max_id': 9, 'complete_view': 'practice_mixed_complete'},
+    'test_mixed': {'min_id': 10, 'max_id': 15, 'complete_view': 'test_complete'}
+}
 
-    except Test.DoesNotExist:
-        return HttpResponse(f"Test {value} does not exist") # Just in case
-    except Exception as e:
-        raise Http404(f"Invalid input: {value}. Error: {str(e)}")
-
-# Adjusted since there is no configurations model anymore
-def character_display(request, character, test):
-    return render(
-        request,
-        "runtest/character_display.html",
-        {
-            'character': character,
-            'font_size': test.font_size,
-            'font_type': test.font_type,
-            'language': test.language
-        }
-    )
-
-def show_stimulus(request): #THIS USES THE SANDBOX TEMPLATE FOLDER
-    stimulus = Stimulus.objects.all()[8] #<DEBUG> - for testing, grabs a stimulus
-    return render(request, 'runtest/sandbox/show_stimulus.html',
-                  {
-                      'stimulus' : stimulus
-                  }
-    )
-
-def show_stimuli(request): #THIS USES THE SANDBOX TEMPLATE FOLDER
-    stimuli = Stimulus.objects.all()
-    if (True): #<TODO>: cases for each section (digit practice, digit test, etc)
-        section = "digit practice"
-        stimuli = stimuli[0:2]
-        return render(request, 'runtest/sandbox/show_stimuli.html',
-                    {
-                        'section' : section,
-                        'stimuli' : stimuli
-                    })
-
-def create_test(request, doctor_username):
-    doctor = get_object_or_404(Doctor, username=doctor_username)
+def calculate_accuracy(stimulus, response):
     
-    if request.method == 'POST':
-        patient_age = request.POST.get('patient_age')
-        language = request.POST.get('language')
+    return 1.0 if response == stimulus.ordered_sequence else 0.0
 
-        # Create the test
-        new_test = Test.objects.create(
-            doctor=doctor,
-            patient_age=patient_age,
-            language=language
-        )
-
-        # After creating the test, pass a success message
-        success_message = "The test has been successfully created!"
-
-        return render(request, 'runtest/create_test.html', {'doctor': doctor, 'success_message': success_message})
+def collect_response(request, test_id, stimulus_id):
+    test = get_object_or_404(Test, id=test_id)
+    stimulus = get_object_or_404(Stimulus, id=stimulus_id)
     
-    return render(request, 'runtest/create_test.html', {'doctor': doctor})
-
-def start_test(request, test_id):
-    test = Test.objects.get(id=test_id)
-
-    if test.completed:
-        return HttpResponseForbidden("This test has already been completed and cannot be retaken.")
-    
-    return render(request, 'runtest/start_test.html', {'test': test})
+    return render(request, 'runtest/collect_response.html', {
+        'test': test,
+        'stimulus': stimulus
+    })
 
 def configuration(request, test_id):
     test = get_object_or_404(Test, id=test_id)
-    
-    # Define options as lists of tuples
-    languages = [
-        ('English', 'English'),
-        ('German', 'German')
-    ]
-    
-    font_sizes = [
-        ('small', 'Small'),
-        ('medium', 'Medium'), 
-        ('large', 'Large')
-    ]
-    
-    font_types = [
-        ('times', 'Times New Roman'),
-        ('arial', 'Arial'),
-        ('roboto', 'Roboto'),
-        ('opendyslexic', 'OpenDyslexic')
-    ]
-    
+    languages = [('English', 'English'), ('German', 'German')]
+    font_sizes = [('small', 'Small'), ('medium', 'Medium'), ('large', 'Large')]
+    font_types = [('times', 'Times New Roman'), ('arial', 'Arial'), ('roboto', 'Roboto'), ('opendyslexic', 'OpenDyslexic')]
+    voices = [('voice1', 'Voice 1'), ('voice2', 'Voice 2')]
+
     if request.method == 'POST':
         test.language = request.POST.get('language', 'English')
         test.font_size = request.POST.get('font_size', 'medium')
         test.font_type = request.POST.get('font_type', 'arial')
+        test.auto_voice = request.POST.get('auto_voice', 'false') == 'true'
         test.save()
         return redirect('runtest:instructions', test_id=test.id)
         
     return render(request, 'runtest/configuration.html', {
         'test': test,
         'language_choices': languages,
+        'voice_choices': voices,
         'font_size_choices': font_sizes,
         'font_type_choices': font_types
     })
- 
+
+def countdown(request, test_id, phase):
+    test = get_object_or_404(Test, id=test_id)
+    
+    if phase not in PHASE_CONFIG:
+        raise Http404("Invalid test phase")
+
+    phase_settings = PHASE_CONFIG[phase]
+    min_id = phase_settings['min_id']
+    max_id = phase_settings['max_id']
+    complete_view = phase_settings['complete_view']
+
+    first_stimulus = Stimulus.objects.filter(
+        id__gte=min_id,
+        id__lte=max_id
+    ).order_by('id').first()
+
+    if not first_stimulus:
+        return redirect(f'runtest:{complete_view}', test_id=test.id)
+    
+    return render(request, 'runtest/countdown.html', {
+        'test': test,
+        'first_stimulus_id': first_stimulus.id,
+        'phase': phase
+    })
+
+def create_test(request, doctor_username):
+    doctor = get_object_or_404(Doctor, username=doctor_username)
+    if request.method == 'POST':
+        new_test = Test.objects.create(
+            doctor=doctor,
+            patient_age=request.POST.get('patient_age'),
+            language=request.POST.get('language')
+        )
+        
+        return render(request, 'runtest/create_test.html', {
+            'doctor': doctor,
+            'success_message': "Test created successfully!"
+        })
+    
+    return render(request, 'runtest/create_test.html', {'doctor': doctor})
+
+def display_stimulus(request, test_id, stimulus_id):
+    test = get_object_or_404(Test, id=test_id)
+    stimulus = get_object_or_404(Stimulus, id=stimulus_id)
+    
+    try:
+        sequence = json.loads(stimulus.sequence.replace("'", '"'))
+
+        clean_sequence = mark_safe(json.dumps(sequence))
+    except json.JSONDecodeError:
+        clean_sequence = mark_safe('[]')
+    
+    return render(request, 'runtest/display_stimulus.html', {
+        'test': test,
+        'stimulus': stimulus,
+        'clean_sequence': clean_sequence
+    })
+
+def get_next_phase(current_phase):
+    phase_order = [
+        'practice_digit',
+        'test_digit',
+        'practice_mixed',
+        'test_mixed'
+    ]
+    try:
+        return phase_order[phase_order.index(current_phase) + 1]
+    except (ValueError, IndexError):
+        return None
+
 def instructions(request, test_id):
-    test = Test.objects.get(id=test_id)
-    return render(request, 'runtest/instructions.html', {'test': test})
+    test = get_object_or_404(Test, id=test_id)
+    
+    return render(request, 'runtest/instructions.html', {
+        'test': test,
+        'practice_completed': test.practice_completed
+    })
+
+def next_stimulus(request, test_id, stimulus_id):
+    test = get_object_or_404(Test, id=test_id)
+    current = get_object_or_404(Stimulus, id=stimulus_id)
+
+    current_phase = None
+    for phase, config in PHASE_CONFIG.items():
+        if config['min_id'] <= current.id <= config['max_id']:
+            current_phase = phase
+            break
+    
+    if not current_phase:
+        return redirect('runtest:test_complete', test_id=test.id)
+
+    next_stim = Stimulus.objects.filter(
+        id__gt=current.id,
+        id__lte=PHASE_CONFIG[current_phase]['max_id']
+    ).first()
+
+    if next_stim:
+        return redirect('runtest:display_stimulus', test_id=test.id, stimulus_id=next_stim.id)
+
+    return redirect(f'runtest:{PHASE_CONFIG[current_phase]["complete_view"]}', test_id=test.id)
 
 def practice(request, test_id):
-    test = Test.objects.get(id=test_id)
-    return render(request, 'runtest/practice.html', {'test': test})
+    test = get_object_or_404(Test, id=test_id)
+    
+    return redirect('runtest:countdown', test_id=test.id, phase='practice_digit')
 
-def practice_complete(request, test_id):
-    test = Test.objects.get(id=test_id)
-    return render(request, 'runtest/practice_complete.html', {'test': test})
+def practice_digits_complete(request, test_id):
+    test = get_object_or_404(Test, id=test_id)
+    
+    return render(request, 'runtest/practice_digits_complete.html', {'test': test})
+
+def practice_mixed_complete(request, test_id):
+    test = get_object_or_404(Test, id=test_id)
+    
+    return render(request, 'runtest/practice_mixed_complete.html', {'test': test})
+
+@csrf_exempt
+def save_response(request, test_id, stimulus_id):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            test = Test.objects.get(id=test_id)
+            stimulus = Stimulus.objects.get(id=stimulus_id)
+            
+            response = Response.objects.create(
+                stimulus=stimulus,
+                test=test,
+                response=''.join(data.get('response', [])),
+                latencies=data.get('latencies', []),
+                accuracy=calculate_accuracy(stimulus, ''.join(data.get('response', []))),
+                avg_latency=sum(data.get('latencies', []))/len(data.get('latencies', [])) if data.get('latencies') else 0.0
+            )
+            
+            return JsonResponse({'status': 'success'})
+        
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    
+    return JsonResponse({'status': 'error', 'message': 'Invalid method'}, status=405)
+
+def start_test(request, test_id):
+    test = get_object_or_404(Test, id=test_id)
+    
+    return render(request, 'runtest/start_test.html', {'test': test})
+
+def test(request, test_id):
+    test = get_object_or_404(Test, id=test_id)
+    
+    return redirect('runtest:countdown', test_id=test.id, phase='test_digit')
 
 def test_complete(request, test_id):
     test = get_object_or_404(Test, id=test_id)
-
-    if not test.end_time:
-        test.end_time = timezone.now()
-        test.completed = True
-        test.save()
-
+    # test.end_time = timezone.now()
+    test.test_completed = True
+    test.save()
+    
     return render(request, 'runtest/test_complete.html', {'test': test})
-  
-def alpha_button(request):
-    return render(request, 'runtest/alpha_button.html')
-  
-def numeric_button(request):
-    return render(request, 'runtest/numeric_button.html')
 
+def test_digits_complete(request, test_id):
+    test = get_object_or_404(Test, id=test_id)
+    
+    return render(request, 'runtest/test_digits_complete.html', {'test': test})

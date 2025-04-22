@@ -2,15 +2,41 @@
 
 {% load static %}
 
-{% block title %}Test Start Screen - PPST{% endblock %}
+{% load static %}
+
+{% block title %}
+    {% if test.language == "German" %}
+        Teststartbildschirm - PPST
+    {% else %}
+        Test Start Screen - PPST
+    {% endif %}
+{% endblock %}
 
 {% block content %}
 <div class="container text-center d-flex flex-column justify-content-center align-items-center vh-100">
-    <h1 class="display-4 mb-4">Welcome to the Philadelphia Pointing Span Test</h1>
-    <p class="lead mb-5">This test measures cognitive abilities such as memory and sequence recall.</p>
+    <h1 class="display-4 mb-4">
+        {% if test.language == "German" %}
+            Willkommen beim Philadelphia Pointing Span Test
+        {% else %}
+            Welcome to the Philadelphia Pointing Span Test
+        {% endif %}
+    </h1>
+    <p class="lead mb-5">
+        {% if test.language == "German" %}
+            Dieser Test misst kognitive Fähigkeiten wie Gedächtnis und Reihenfolgeerinnerung.
+        {% else %}
+            This test measures cognitive abilities such as memory and sequence recall.
+        {% endif %}
+    </p>
     <form id="startForm" action="{% url 'runtest:configuration' test_id=test.id %}" method="get">
       <button type="button" onclick="playSound()" class="btn btn-primary btn-lg">
-          Start Test
+          
+            {% if test.language == "German" %}
+                Test starten
+            {% else %}
+                Start Test
+            {% endif %}
+        
       </button>
   </form>
 </div>

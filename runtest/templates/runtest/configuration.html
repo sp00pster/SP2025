@@ -6,61 +6,38 @@
 
 {% block extra_css %}
 <style>
-    .config-container {
-        max-width: 800px;
-        margin: 0 auto;
-        background: white;
-        padding: 30px;
-        border-radius: 10px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    }
-    .option-title {
-        font-weight: bold;
-        margin-bottom: 15px;
-        font-size: 1.25rem;
-    }
-    .option-values {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-    .option-value {
-        padding: 12px 20px;
-        border: 1px solid #dee2e6;
-        border-radius: 5px;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-    .option-value:hover {
-        background-color: #f1f1f1;
-    }
-    .option-value.selected {
-        background-color: #0d6efd;
-        color: white;
-        border-color: #0d6efd;
-    }
-    input[type="radio"] {
-        display: none;
-    }
+    /* Keep existing styles */
+    .config-container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .option-title { font-weight: bold; margin-bottom: 15px; font-size: 1.25rem; }
+    .option-values { display: flex; gap: 10px; flex-wrap: wrap; }
+    .option-value { padding: 12px 20px; border: 1px solid #dee2e6; border-radius: 5px; cursor: pointer; transition: all 0.2s; }
+    .option-value:hover { background-color: #f1f1f1; }
+    .option-value.selected { background-color: #0d6efd; color: white; border-color: #0d6efd; }
+    input[type="radio"] { display: none; }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="config-container">
-    <h1 class="text-center mb-4">Customize Your Settings</h1>
-    
+    <h1 class="text-center mb-4" data-en="Customize Your Settings" data-de="Einstellungen anpassen">
+        {% if test.language == "German" %}Einstellungen anpassen{% else %}Customize Your Settings{% endif %}
+    </h1>
+
     <form method="post">
         {% csrf_token %}
-        
+
         <!-- Language Selection -->
         <div class="config-option mb-4">
-            <div class="option-title">Language</div>
+            <div class="option-title" data-en="Language" data-de="Sprache">
+                {% if test.language == "German" %}Sprache{% else %}Language{% endif %}
+            </div>
             <div class="option-values">
                 {% for choice in language_choices %}
                 <label class="option-value {% if test.language == choice.0 %}selected{% endif %}">
-                    <input type="radio" name="language" value="{{ choice.0 }}" 
-                           {% if test.language == choice.0 %}checked{% endif %}>
-                    {{ choice.1 }}
+                    <input type="radio" name="language" value="{{ choice.0 }}" {% if test.language == choice.0 %}checked{% endif %}>
+                    <span data-en="{{ choice.1 }}" data-de="{% if choice.0 == 'English' %}Englisch{% else %}Deutsch{% endif %}">
+                        {{ choice.1 }}
+                    </span>
                 </label>
                 {% endfor %}
             </div>
@@ -68,13 +45,16 @@
 
         <!-- Font Size Selection -->
         <div class="config-option mb-4">
-            <div class="option-title">Font Size</div>
+            <div class="option-title" data-en="Font Size" data-de="Schriftgröße">
+                {% if test.language == "German" %}Schriftgröße{% else %}Font Size{% endif %}
+            </div>
             <div class="option-values">
                 {% for choice in font_size_choices %}
                 <label class="option-value {% if test.font_size == choice.0 %}selected{% endif %}">
-                    <input type="radio" name="font_size" value="{{ choice.0 }}" 
-                           {% if test.font_size == choice.0 %}checked{% endif %}>
-                    {{ choice.1 }}
+                    <input type="radio" name="font_size" value="{{ choice.0 }}" {% if test.font_size == choice.0 %}checked{% endif %}>
+                    <span data-en="{{ choice.1 }}" data-de="{% if choice.0 == 'small' %}Klein{% elif choice.0 == 'medium' %}Mittel{% else %}Groß{% endif %}">
+                        {{ choice.1 }}
+                    </span>
                 </label>
                 {% endfor %}
             </div>
@@ -82,20 +62,62 @@
 
         <!-- Font Type Selection -->
         <div class="config-option mb-4">
-            <div class="option-title">Font</div>
+            <div class="option-title" data-en="Font" data-de="Schriftart">
+                {% if test.language == "German" %}Schriftart{% else %}Font{% endif %}
+            </div>
             <div class="option-values">
                 {% for choice in font_type_choices %}
                 <label class="option-value {% if test.font_type == choice.0 %}selected{% endif %} font-{{ choice.0 }}">
-                    <input type="radio" name="font_type" value="{{ choice.0 }}" 
-                           {% if test.font_type == choice.0 %}checked{% endif %}>
-                    {{ choice.1 }}
+                    <input type="radio" name="font_type" value="{{ choice.0 }}" {% if test.font_type == choice.0 %}checked{% endif %}>
+                    <span data-en="{{ choice.1 }}" data-de="{{ choice.1 }}">
+                        {{ choice.1 }}
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Automatic Voice -->
+        <div class="config-option mb-4">
+            <div class="option-title" data-en="Automatic Voice" data-de="Automatische Sprachausgabe">
+                {% if test.language == "German" %}Automatische Sprachausgabe{% else %}Automatic Voice{% endif %}
+            </div>
+            <div class="option-values">
+                <label class="option-value {% if test.auto_voice %}selected{% endif %}">
+                    <input type="radio" name="auto_voice" value="true" {% if test.auto_voice %}checked{% endif %}>
+                    <span data-en="On" data-de="Ein">{% if test.language == "German" %}Ein{% else %}On{% endif %}</span>
+                </label>
+                <label class="option-value {% if not test.auto_voice %}selected{% endif %}">
+                    <input type="radio" name="auto_voice" value="false" {% if not test.auto_voice %}checked{% endif %}>
+                    <span data-en="Off" data-de="Aus">{% if test.language == "German" %}Aus{% else %}Off{% endif %}</span>
+                </label>
+            </div>
+        </div>
+                
+        <!-- Voice Selection -->
+        <div class="config-option mb-4">
+            <div class="option-title" data-en="Voice" data-de="Stimme">
+                {% if test.language == "German" %}Stimme{% else %}Voice{% endif %}
+            </div>
+            <div class="option-values">
+                {% for choice in voice_choices %}
+                <label class="option-value {% if test.voice == choice.0 %}selected{% endif %}">
+                    <input type="radio" name="voice" value="{{ choice.0 }}" {% if test.voice == choice.0 %}checked{% endif %}>
+                    <span data-en="{{ choice.1 }}" 
+                          data-de="{% if choice.0 == 'voice1' %}Stimme 1{% else %}Stimme 2{% endif %}">
+                        {{ choice.1 }}
+                    </span>
                 </label>
                 {% endfor %}
             </div>
         </div>
 
         <div class="text-end">
-            <button onclick="playSound()" type="submit" class="btn btn-primary btn-lg px-4">Save Settings</button>
+            <button onclick="playSound()" type="submit" class="btn btn-primary btn-lg px-4" 
+                    data-en="Save Settings" 
+                    data-de="Einstellungen speichern">
+                {% if test.language == "German" %}Einstellungen speichern{% else %}Save Settings{% endif %}
+            </button>
         </div>
     </form>
 </div>
@@ -103,40 +125,56 @@
 
 {% block extra_js %}
 <script>
+
     document.addEventListener('DOMContentLoaded', function() {
-        // Update visual selection when options are clicked
+        console.log("Current Configuration:");
+        console.log("Auto Voice:", "{{ test.auto_voice|yesno:'true,false' }}" === "true");
+        console.log("Selected Voice:", '{{ test.voice }}');
+        console.log("Language:", '{{ test.language }}');
+    });
+
+
+    document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('.option-value').forEach(option => {
-            option.addEventListener('click', function() {
+            option.addEventListener('click', function () {
                 const radio = this.querySelector('input[type="radio"]');
                 radio.checked = true;
-                
+
                 // Update visual selection
                 this.parentNode.querySelectorAll('.option-value').forEach(opt => {
                     opt.classList.remove('selected');
                 });
                 this.classList.add('selected');
-                
-                // Update font preview if font type changed
+
+                // Handle font type changes
                 if (radio.name === 'font_type') {
-                    // Preserve existing font size class
-                    const currentSize = document.body.className.match(/font-(small|medium|large)/);
-                    const sizeClass = currentSize ? currentSize[0] : '';
-                    
-                    // Remove only font type classes
                     document.body.className = document.body.className
-                        .replace(/\bfont-(times|arial|roboto|opendyslexic)\b/g, '') 
-                        + ' font-' + radio.value + ' ' + sizeClass;
+                        .replace(/\bfont-(times|arial|roboto|opendyslexic)\b/g, '')
+                        + ' font-' + radio.value;
                 }
-                
-                // Update font size preview if size changed
+
+                // Handle font size changes
                 if (radio.name === 'font_size') {
-                    // Remove all existing font size classes
                     document.body.classList.remove('font-small', 'font-medium', 'font-large');
-                    // Add the selected size class
                     document.body.classList.add('font-' + radio.value);
+                }
+
+                // Handle language changes
+                if (radio.name === 'language') {
+                    const lang = radio.value;
+                    document.querySelectorAll('[data-en], [data-de]').forEach(element => {
+                        const text = lang === 'German' 
+                            ? (element.dataset.de || element.textContent)
+                            : (element.dataset.en || element.textContent);
+                        if (text) element.textContent = text;
+                    });
                 }
             });
         });
+
+        // Initialize font classes
+        document.body.classList.add(`font-{{ test.font_type }}`, `font-{{ test.font_size }}`);
     });
 </script>
 {% endblock %}
+

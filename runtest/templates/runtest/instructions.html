@@ -2,31 +2,85 @@
 
 {% load static %}
 
-{% block title %}Instructions - PPST{% endblock %}
-
 {% block content %}
-<div class="instructions">
-    <h1 class="text-center mb-4">Instructions</h1>
-    <p><strong>Understanding the Test:</strong></p>
-    <p>You will be shown a sequence of numbers and letters. Please reorder them in ascending order for numbers and alphabetical order for letters.</p>
-    <p><strong>Example:</strong> For the sequence "K 7 2 B," the correct order is "2 7 B K".</p>
-    <p><strong>Test Structure:</strong></p>
-    <ul>
-        <li>You will complete two practice sequences.</li>
-        <li>After the practice, you will complete 6 number-only sequences and 6 mixed sequences (numbers and letters).</li>
-        <li>Sound is required for this test.</li>
-    </ul>
-    <form id="startForm" action="{% url 'runtest:practice' test_id=test.id %}" method="get">
-        <button type="button" onclick="playSound()" class="btn btn-primary btn-lg">
-            Next
+<div class="container text-center mt-5">
+    <h1>
+        {% if test.language == "German" %}
+            Testanweisungen
+        {% else %}
+            Test Instructions
+        {% endif %}
+    </h1>
+    
+    <div class="instructions-content mb-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h4 class="card-title">
+                    {% if test.language == "German" %}
+                        Was zu erwarten ist
+                    {% else %}
+                        What to Expect
+                    {% endif %}
+                </h4>
+                <ul class="text-start">
+                    <li>
+                        {% if test.language == "German" %}
+                            Es wird eine Reihe von Zahlen und Buchstaben angezeigt. Bitte ordnen Sie die Zahlen in aufsteigender Reihenfolge und die Buchstaben in alphabetischer Reihenfolge.
+                        {% else %}
+                            You will be shown a sequence of numbers and letters. Please reorder them in ascending order for numbers and alphabetical order for letters.
+                        {% endif %}
+                    </li>
+                    <li><strong>
+                        {% if test.language == "German" %}
+                            Beispiel:
+                        {% else %}
+                            Example:
+                        {% endif %}
+                    </strong> 
+                    {% if test.language == "German" %}
+                        Für die Reihenfolge "K 7 2 B" ist die richtige Reihenfolge "2 7 B K".
+                    {% else %}
+                        For the sequence "K 7 2 B," the correct order is "2 7 B K".
+                    {% endif %}
+                    </li>
+                    <li><strong>
+                        {% if test.language == "German" %}
+                            Teststruktur:
+                        {% else %}
+                            Test Structure:
+                        {% endif %}
+                    </strong></li>
+                        <ul>
+                            <li>
+                                {% if test.language == "German" %}
+                                    Sie werden zwei Übungssequenzen abschließen.
+                                {% else %}
+                                    You will complete two practice sequences.
+                                {% endif %}
+                            </li>
+                            <li>
+                                {% if test.language == "German" %}
+                                    Nach der Übung absolvieren Sie 6 nur mit Zahlen und 6 gemischte Sequenzen (Zahlen und Buchstaben).
+                                {% else %}
+                                    After the practice, you will complete 6 number-only sequences and 6 mixed sequences (numbers and letters).
+                                {% endif %}
+                            </li>
+                        </ul>
+                </ul>
+            </div>
+        </div>
+        
+    </div>
+    
+    <form id="startForm" action="{% url 'runtest:practice' test_id=test.id %}" method="post">
+        {% csrf_token %}
+        <button type="submit" onclick="playSound()" class="btn btn-primary btn-lg">
+            {% if test.language == "German" %}
+                Starte die Übungseinheit
+            {% else %}
+                Start Practice Session
+            {% endif %}
         </button>
+    </form>
 </div>
-
-<style>
-    .instructions {
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 20px;
-    }
-</style>
 {% endblock %}

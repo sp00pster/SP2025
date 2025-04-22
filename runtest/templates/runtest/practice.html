@@ -2,14 +2,50 @@
 
 {% load static %}
 
-{% block title %}Practice Session - PPST{% endblock %}
+{% load static %}
+
+{% block title %} 
+    {% if test.language == "German" %}
+        Übungssitzung - PPST
+    {% else %}
+        Practice Session - PPST
+    {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Start with digit practice
+        window.location.href = "{% url 'runtest:countdown' test_id=test.id stimulus_type='digit' %}";
+    });
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="container text-center mt-5">
-    <h1>Practice Session</h1>
-    <!-- Practice content will go here -->
-    <form id="startForm" action="{% url 'runtest:practice_complete' test_id=test.id %}" method="get">
-        <button onclick="playSound()" type="button" class="btn btn-primary mt-3">Complete Practice</button>
+    <h1>
+        {% if test.language == "German" %}
+            Übungssitzung
+        {% else %}
+            Practice Session
+        {% endif %}
+    </h1>
+    <div class="alert alert-info">
+        {% if test.language == "German" %}
+            Sie werden 2 Zahlenfolgen und 2 gemischte Folgen üben.
+        {% else %}
+            You will practice 2 number sequences and 2 mixed sequences.
+        {% endif %}
+    </div>
+    <form id="startForm" action="{% url 'runtest:practice' test_id=test.id %}" method="post">
+        {% csrf_token %}
+        <button onclick="playSound()" type="button" class="btn btn-primary">
+            {% if test.language == "German" %}
+                Beginne Übung
+            {% else %}
+                Begin Practice
+            {% endif %}
+        </button>
     </form>
 </div>
 {% endblock %}
