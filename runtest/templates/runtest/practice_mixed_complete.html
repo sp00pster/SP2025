@@ -1,5 +1,7 @@
 {% extends "runtest/base.html" %}
 
+{% load static %}
+
 {% block content %}
 <div class="container text-center mt-5">
     <h1 class="display-4 mb-4">
@@ -9,13 +11,13 @@
             Mixed Practice Complete!
         {% endif %}
     </h1>
-    <a href="{% url 'runtest:countdown' test_id=test.id phase='test_mixed' %}" 
-       class="btn btn-primary btn-lg">
-        {% if test.language == "German" %}
+    <form id="startForm" action="{% url 'runtest:countdown' test_id=test.id phase='test_mixed' %}" method="get">
+        <button onclick="playSound()" type="button" class="btn btn-primary btn-lg btn-start-test">
+            {% if test.language == "German" %}
             Zum gemischten Test
-        {% else %}
+            {% else %}
             Start Mixed Test
-        {% endif %}
-    </a>
+            {% endif %} </button>
+    </form>
 </div>
 {% endblock %}
