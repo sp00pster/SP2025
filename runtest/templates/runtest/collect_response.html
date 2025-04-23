@@ -72,8 +72,6 @@
         let latencies = [];
         let startTime = Date.now();
         let lastClickTime = startTime;
-        let stimulusSequence = JSON.parse('{{ stimulus.sequence|safe }}');
-        let requiredLength = stimulusSequence.length;
 
         // Button click handler
         function handleClick() {
@@ -87,10 +85,7 @@
             // Visual feedback
             this.classList.add('active');
             setTimeout(() => this.classList.remove('active'), 150);
-
-            if (response.length === requiredLength) {
-                submitResponse();
-            }
+            document.getElementById('submit-btn').disabled = false;
         }
 
         // Initialize buttons
@@ -99,7 +94,8 @@
             btn.addEventListener('click', handleClick);
         });
 
-        function submitResponse() {
+        // Submit handler
+        document.getElementById('submit-btn').addEventListener('click', function() {
             if (response.length === 0) {
                 alert('{% if test.language == "German" %}Bitte wählen Sie mindestens eine Option aus!{% else %}Please make at least one selection before submitting!{% endif %}');
                 return;
@@ -133,7 +129,7 @@
                 console.error('Fetch error:', error);
                 alert('{% if test.language == "German" %}Übermittlung fehlgeschlagen. Bitte versuchen Sie es erneut.{% else %}Submission failed. Please try again.{% endif %}');
             });
-        }
+        });
     });
 </script>
 {% endblock %}
@@ -186,5 +182,13 @@
             <button class="response-button">Y</button>
         {% endif %}
     </div>
+    
+    <button id="submit-btn" class="btn btn-primary submit-btn">
+        {% if test.language == "German" %}
+            Antwort absenden
+        {% else %}
+            Submit Response
+        {% endif %}
+    </button>
 </div>
 {% endblock %}
