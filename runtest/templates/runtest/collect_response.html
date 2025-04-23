@@ -3,6 +3,8 @@
 {% block title %}Respond - PPST{% endblock %}
 
 {% block extra_css %}
+
+{% load static %}
 <style>
     .button-container {
         display: flex;
@@ -134,6 +136,19 @@
 </script>
 {% endblock %}
 
+<script>
+    function playSound() {
+      const sound = document.getElementById('buttonSound');
+  
+      if (sound) {
+        sound.currentTime = 0;
+        sound.play().catch(err => console.error("Sound failed to play:", err));
+      }
+    }
+  </script>
+
+<audio id="buttonSound" src="{% static 'runtest/button_press.mp3' %}" preload="auto"></audio>
+
 {% block content %}
 <div class="container text-center">
     <h1>
@@ -161,25 +176,25 @@
     
     <div class="button-container">
         <!-- Numbers -->
-        <button class="response-button">1</button>
-        <button class="response-button">2</button>
-        <button class="response-button">3</button>
-        <button class="response-button">4</button>
-        <button class="response-button">6</button>
-        <button class="response-button">7</button>
-        <button class="response-button">8</button>
-        <button class="response-button">9</button>
+        <button onclick="playSound()" class="response-button">1</button>
+        <button onclick="playSound()" class="response-button">2</button>
+        <button onclick="playSound()" class="response-button">3</button>
+        <button onclick="playSound()" class="response-button">4</button>
+        <button onclick="playSound()" class="response-button">6</button>
+        <button onclick="playSound()" class="response-button">7</button>
+        <button onclick="playSound()" class="response-button">8</button>
+        <button onclick="playSound()" class="response-button">9</button>
         
         <!-- Letters (only shown for mixed stimuli) -->
         {% if not stimulus.numbers_only %}
-            <button class="response-button">B</button>
-            <button class="response-button">F</button>
-            <button class="response-button">K</button>
-            <button class="response-button">M</button>
-            <button class="response-button">R</button>
-            <button class="response-button">U</button>
-            <button class="response-button">X</button>
-            <button class="response-button">Y</button>
+            <button onclick="playSound()" class="response-button">B</button>
+            <button onclick="playSound()" class="response-button">F</button>
+            <button onclick="playSound()" class="response-button">K</button>
+            <button onclick="playSound()" class="response-button">M</button>
+            <button onclick="playSound()" class="response-button">R</button>
+            <button onclick="playSound()" class="response-button">U</button>
+            <button onclick="playSound()" class="response-button">X</button>
+            <button onclick="playSound()" class="response-button">Y</button>
         {% endif %}
     </div>
     

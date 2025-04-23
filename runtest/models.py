@@ -16,7 +16,7 @@ class Test(models.Model):
                                choices=[('times', 'Times New Roman'), ('arial', 'Arial'), ('roboto', 'Roboto')])
     voice = models.CharField(max_length=50, default='voice1',
                         choices=[('voice1', 'Voice 1'), ('voice2', 'Voice 2')])
-    auto_voice = models.BooleanField(default=True)
+    auto_voice = models.BooleanField(default=False)
 
     def __str__(self):
         return f"Test {self.id} for {self.doctor}"

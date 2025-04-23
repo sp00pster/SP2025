@@ -1,7 +1,8 @@
 from django.shortcuts import redirect, render, get_object_or_404
 from django.utils.safestring import mark_safe
-from django.http import Http404, JsonResponse
+from django.http import HttpResponse, HttpResponseForbidden, Http404, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
+from django.utils import timezone
 from .models import Test, Stimulus, Response
 from doctor.models import Doctor
 import json
@@ -191,6 +192,9 @@ def save_response(request, test_id, stimulus_id):
 def start_test(request, test_id):
     test = get_object_or_404(Test, id=test_id)
     
+    if test.completed:
+        return HttpResponseForbidden("This test has already been completed and cannot be retaken.")
+    
     return render(request, 'runtest/start_test.html', {'test': test})
 
 def test(request, test_id):
@@ -200,9 +204,11 @@ def test(request, test_id):
 
 def test_complete(request, test_id):
     test = get_object_or_404(Test, id=test_id)
-    # test.end_time = timezone.now()
-    test.test_completed = True
-    test.save()
+
+    if not test.end_time:
+        test.end_time = timezone.now()
+        test.completed = True
+        test.save()
     
     return render(request, 'runtest/test_complete.html', {'test': test})
 
