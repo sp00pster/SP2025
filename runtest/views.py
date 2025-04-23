@@ -2,9 +2,11 @@ from django.shortcuts import redirect, render, get_object_or_404
 from django.utils.safestring import mark_safe
 from django.http import Http404, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from .models import Test, Stimulus, Response
+from django.utils import timezone
+from .models import Test, Stimulus, Response, Result
 from doctor.models import Doctor
 import json
+from django.db import models
 
 PHASE_CONFIG = {
     'practice_digit': {'min_id': 0, 'max_id': 1, 'complete_view': 'practice_digits_complete'},
@@ -175,9 +177,9 @@ def save_response(request, test_id, stimulus_id):
             response = Response.objects.create(
                 stimulus=stimulus,
                 test=test,
-                response=''.join(data.get('response', [])),
+                response=data.get('response', []),  # Save as array
                 latencies=data.get('latencies', []),
-                accuracy=calculate_accuracy(stimulus, ''.join(data.get('response', []))),
+                accuracy=1.0,  # This will be updated by the save method
                 avg_latency=sum(data.get('latencies', []))/len(data.get('latencies', [])) if data.get('latencies') else 0.0
             )
             
@@ -200,9 +202,25 @@ def test(request, test_id):
 
 def test_complete(request, test_id):
     test = get_object_or_404(Test, id=test_id)
-    # test.end_time = timezone.now()
+    test.end_time = timezone.now()
     test.test_completed = True
     test.save()
+    
+    test_responses = Response.objects.filter(
+        test=test,
+        stimulus__id__in=[2,3,4,5,6,7,10,11,12,13,14,15]
+    )
+    
+    accuracy = test_responses.aggregate(avg=models.Avg('is_correct'))['avg'] or 0.0
+    avg_latency = test_responses.aggregate(avg=models.Avg('avg_latency'))['avg'] or 0.0
+    
+    Result.objects.update_or_create(
+        test=test,
+        defaults={
+            'accuracy': accuracy,
+            'avg_latency': avg_latency
+        }
+    )
     
     return render(request, 'runtest/test_complete.html', {'test': test})
 

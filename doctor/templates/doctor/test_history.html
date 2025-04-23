@@ -31,7 +31,7 @@
                                 <tr>
                                     <th>Test ID</th>
                                     <th>Patient Age</th>
-                                    <th>Language</th>
+                                    <th>Correct/Incorrect</th>
                                     <th>Status</th>
                                     <th>Created Date</th>
                                     <th>Completion Date</th>
@@ -45,7 +45,14 @@
                                         <tr>
                                             <td>{{ test.id }}</td>
                                             <td>{{ test.patient_age }}</td>
-                                            <td>{{ test.language }}</td>
+                                            <td>
+                                                {% if test.result %}
+                                                    Right: {{ test.right_percent }}%<br>
+                                                    Wrong: {{ test.wrong_percent }}%
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>
                                             <td>
                                                 {% if test.end_time %}
                                                     Completed
@@ -68,8 +75,7 @@
                                             <td>
                                                 {% if test.end_time %}
                                                     {% if test.result %}
-                                                        Accuracy: {{ test.result.accuracy|floatformat:1 }}%<br>
-                                                        Latency: {{ test.result.avg_latency|floatformat:2 }}s
+                                                        Average Latency: {{ test.result.avg_latency|floatformat:2 }}s
                                                     {% else %}
                                                         No results available
                                                     {% endif %}

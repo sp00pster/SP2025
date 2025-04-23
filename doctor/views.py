@@ -7,9 +7,9 @@ from doctor.models import Doctor, Notification
 from runtest.models import Test, Result, Response, Stimulus
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
 from django.core.mail import send_mail
 from django.shortcuts import redirect
+from django.db import models
 
 def index(request):
     return HttpResponse("Hello, world. You're at the doctor index.")
@@ -95,12 +95,27 @@ def test_history(request):
         doctor = Doctor.objects.get(username=request.user.username)
         tests = Test.objects.filter(doctor=doctor).order_by('-created_time')
         
-        # Get response count for each test
-        total_stimuli = Stimulus.objects.filter(is_practice=False).count()
         for test in tests:
-            response_count = Response.objects.filter(test=test).count()
-            test.is_complete = response_count >= total_stimuli
-            test.response_count = response_count
+            test.is_complete = test.end_time is not None
+            try:
+                if test.result:
+                    # Get only test responses (not practice)
+                    test_responses = Response.objects.filter(
+                        test=test,
+                        stimulus__id__in=[2,3,4,5,6,7,10,11,12,13,14,15]
+                    )
+                    
+                    # Calculate percentages based on is_correct values
+                    total = test_responses.count()
+                    if total > 0:
+                        test.right_percent = int(test_responses.aggregate(avg=models.Avg('is_correct'))['avg'] * 100)
+                        test.wrong_percent = 100 - test.right_percent
+                    else:
+                        test.right_percent = test.wrong_percent = 0
+                else:
+                    test.right_percent = test.wrong_percent = 0
+            except:
+                test.right_percent = test.wrong_percent = 0
             
     except Doctor.DoesNotExist:
         tests = []

@@ -32,16 +32,28 @@ class Stimulus(models.Model):
     class Meta:
         ordering = ['is_practice', 'numbers_only', 'id']
 
+    def __str__(self):
+        return f"Stimulus {self.id}: {self.sequence} (Correct: {self.ordered_sequence})"
+
 class Response(models.Model):
     stimulus = models.ForeignKey(Stimulus, on_delete=models.CASCADE, related_name='responses')
     test = models.ForeignKey(Test, on_delete=models.CASCADE)
-    response = models.CharField(max_length=50)
+    response = models.JSONField()  
     latencies = models.JSONField()
     accuracy = models.FloatField()
     avg_latency = models.FloatField()
+    is_correct = models.FloatField(default=0.0)
 
     def __str__(self):
-        return f"Response to {self.stimulus}: {self.response}"
+        return f"Response to {self.stimulus}: {self.response} (Correct: {self.is_correct})"
+
+    def save(self, *args, **kwargs):
+        response_chars = self.response
+        ordered_chars = self.stimulus.ordered_sequence.split(',')
+        matching_chars = sum(1 for r, o in zip(response_chars, ordered_chars) if r == o)
+        total_chars = len(ordered_chars)
+        self.is_correct = matching_chars / total_chars if total_chars > 0 else 0.0
+        super().save(*args, **kwargs)
 
 class Result(models.Model):
     test = models.OneToOneField(Test, on_delete=models.CASCADE, related_name='result')
