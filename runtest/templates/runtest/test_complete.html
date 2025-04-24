@@ -31,5 +31,14 @@
             You may close this tab.
         {% endif %}
     </p>
+    <div style="text-align: right; margin-top: 30px;">
+        <a href="{% url 'runtest:results_summary' test.id %}" class="btn btn-primary">
+            {% if test.language == "German" %}
+            Ergebnisse
+        {% else %}
+            See How You Did
+        {% endif %}
+        </a>
+      </div>
 </div>
 {% endblock %}

@@ -19,4 +19,5 @@ urlpatterns = [
     path("practice_digits_complete/<int:test_id>/", views.practice_digits_complete, name="practice_digits_complete"),
     path("test_digits_complete/<int:test_id>/", views.test_digits_complete, name="test_digits_complete"),
     path("practice_mixed_complete/<int:test_id>/", views.practice_mixed_complete, name="practice_mixed_complete"),
+    path('test/<int:test_id>/summary/', views.results_summary, name='results_summary'),
 ]
