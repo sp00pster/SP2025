@@ -3,10 +3,13 @@ from django.utils.safestring import mark_safe
 from django.http import HttpResponse, HttpResponseForbidden, Http404, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone
+from django.conf import settings
+from .models import Test, Stimulus, Response
+from doctor.models import Doctor
+import json, os
 from .models import Test, Stimulus, Response, Result
 from doctor.models import Doctor
 from django.db import models
-import json
 
 PHASE_CONFIG = {
     'practice_digit': {'min_id': 0, 'max_id': 1, 'complete_view': 'practice_digits_complete'},
@@ -225,6 +228,39 @@ def test_complete(request, test_id):
         test.end_time = timezone.now()
         test.completed = True
         test.save()
+    
+        # Exporting the test results to JSON
+        stimuli = Stimulus.objects.filter(is_practice=False).order_by('id')
+        stimulus_data = []
+
+        for stimulus in stimuli:
+            response_obj = Response.objects.filter(test=test, stimulus=stimulus).first()
+            user_response = response_obj.response if response_obj else ""
+            correct_response = ''.join(json.loads(stimulus.ordered_sequence.replace("'", '"')))
+            is_correct = user_response == correct_response
+            avg_latency = response_obj.avg_latency if response_obj else None
+
+            # Collecting data for each stimulus
+            stimulus_data.append({
+                'id': stimulus.id,
+                'numbers_only': stimulus.numbers_only,
+                'span': stimulus.span,
+                'is_practice': stimulus.is_practice,
+                'sequence': stimulus.sequence,
+                'correct_response': correct_response,
+                'user_response': user_response,
+                'is_correct': is_correct,
+                'avg_latency': avg_latency
+            })
+
+        # Create the directory if it doesn't exist
+        output_dir = os.path.join(settings.BASE_DIR, 'exported_json')
+        os.makedirs(output_dir, exist_ok=True)
+
+        # Save the JSON file
+        file_path = os.path.join(output_dir, f'test_{test_id}_stimuli.json')
+        with open(file_path, 'w') as json_file:
+            json.dump(stimulus_data, json_file, indent=2)
     
     return render(request, 'runtest/test_complete.html', {'test': test})
 
