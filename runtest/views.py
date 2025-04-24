@@ -3,8 +3,9 @@ from django.utils.safestring import mark_safe
 from django.http import HttpResponse, HttpResponseForbidden, Http404, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone
-from .models import Test, Stimulus, Response
+from .models import Test, Stimulus, Response, Result
 from doctor.models import Doctor
+from django.db import models
 import json
 
 PHASE_CONFIG = {
@@ -15,8 +16,16 @@ PHASE_CONFIG = {
 }
 
 def calculate_accuracy(stimulus, response):
-    
-    return 1.0 if response == stimulus.ordered_sequence else 0.0
+    try:
+        # Convert both to lists for comparison
+        response_list = json.loads(response.replace("'", '"'))
+        ordered_sequence = json.loads(stimulus.ordered_sequence.replace("'", '"'))
+        
+        # Compare the sequences
+        return 1.0 if response_list == ordered_sequence else 0.0
+    except Exception as e:
+        print(f"Error calculating accuracy: {e}")
+        return 0.0
 
 def collect_response(request, test_id, stimulus_id):
     test = get_object_or_404(Test, id=test_id)
@@ -173,18 +182,25 @@ def save_response(request, test_id, stimulus_id):
             test = Test.objects.get(id=test_id)
             stimulus = Stimulus.objects.get(id=stimulus_id)
             
+            response_data = data.get('response', [])
+            response_str = json.dumps(response_data)
+            
+            is_correct = calculate_accuracy(stimulus, response_str)
+            
             response = Response.objects.create(
                 stimulus=stimulus,
                 test=test,
-                response=''.join(data.get('response', [])),
+                response=response_str,
                 latencies=data.get('latencies', []),
-                accuracy=calculate_accuracy(stimulus, ''.join(data.get('response', []))),
-                avg_latency=sum(data.get('latencies', []))/len(data.get('latencies', [])) if data.get('latencies') else 0.0
+                accuracy=is_correct,
+                avg_latency=sum(data.get('latencies', []))/len(data.get('latencies', [])) if data.get('latencies') else 0.0,
+                correct_percentage=is_correct * 100  
             )
             
             return JsonResponse({'status': 'success'})
         
         except Exception as e:
+            print(f"Error saving response: {e}")  # Add debug print
             return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
     
     return JsonResponse({'status': 'error', 'message': 'Invalid method'}, status=405)

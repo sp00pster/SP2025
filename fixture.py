@@ -172,7 +172,8 @@ for t in tests[0:7]:
         responses.append(Response.objects.create(
             stimulus=s,test=t,
             response=s.sequence,latencies=[0,0,0,1,1],
-            accuracy=1,avg_latency=.5
+            accuracy=1,avg_latency=.5,
+            correct_percentage=100 
         ))
 
 for response in responses:
