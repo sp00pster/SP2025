@@ -39,6 +39,7 @@ class Response(models.Model):
     latencies = models.JSONField()
     accuracy = models.FloatField()
     avg_latency = models.FloatField()
+    correct_percentage = models.FloatField(default=0.0)
 
     def __str__(self):
         return f"Response to {self.stimulus}: {self.response}"
