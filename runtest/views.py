@@ -236,8 +236,7 @@ def test_complete(request, test_id):
         for stimulus in stimuli:
             response_obj = Response.objects.filter(test=test, stimulus=stimulus).first()
             user_response = response_obj.response if response_obj else ""
-            correct_response = ''.join(json.loads(stimulus.ordered_sequence.replace("'", '"')))
-            is_correct = user_response == correct_response
+            is_correct = user_response == stimulus.ordered_sequence
             avg_latency = response_obj.avg_latency if response_obj else None
 
             # Collecting data for each stimulus
@@ -247,7 +246,7 @@ def test_complete(request, test_id):
                 'span': stimulus.span,
                 'is_practice': stimulus.is_practice,
                 'sequence': stimulus.sequence,
-                'correct_response': correct_response,
+                'correct_response': stimulus.ordered_sequence,
                 'user_response': user_response,
                 'is_correct': is_correct,
                 'avg_latency': avg_latency
