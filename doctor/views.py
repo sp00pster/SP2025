@@ -10,6 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count
 from django.core.mail import send_mail
 from django.shortcuts import redirect
+from django.db import models
 
 def index(request):
     return HttpResponse("Hello, world. You're at the doctor index.")
@@ -96,11 +97,32 @@ def test_history(request):
         tests = Test.objects.filter(doctor=doctor).order_by('-created_time')
         
         # Get response count for each test
-        total_stimuli = Stimulus.objects.filter(is_practice=False).count()
         for test in tests:
-            response_count = Response.objects.filter(test=test).count()
-            test.is_complete = response_count >= total_stimuli
-            test.response_count = response_count
+            test.is_complete = test.end_time is not None
+            test.right_percent = 0
+            test.wrong_percent = 0
+            test.avg_latency = 0
+            
+            if test.is_complete:
+                try:
+                    # Get responses for test stimuli only (IDs 2-7 and 10-15)
+                    test_responses = Response.objects.filter(
+                        test=test,
+                        stimulus__id__in=[2,3,4,5,6,7,10,11,12,13,14,15]
+                    )
+                    # Calculate percentages based on correct_percentage values
+                    total = test_responses.count()
+                    if total > 0:
+                        # Calculate average of correct_percentage values
+                        avg_correct = test_responses.aggregate(avg=models.Avg('correct_percentage'))['avg']
+                        test.right_percent = int(avg_correct) if avg_correct is not None else 0
+                        test.wrong_percent = 100 - test.right_percent
+                        
+                        # Calculate average latency
+                        avg_latency = test_responses.aggregate(avg=models.Avg('avg_latency'))['avg']
+                        test.avg_latency = round(avg_latency, 2) if avg_latency is not None else 0
+                except Exception as e:
+                    pass
             
     except Doctor.DoesNotExist:
         tests = []

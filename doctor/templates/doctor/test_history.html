@@ -31,11 +31,11 @@
                                 <tr>
                                     <th>Test ID</th>
                                     <th>Patient Age</th>
-                                    <th>Language</th>
+                                    <th>Correct/Incorrect</th>
                                     <th>Status</th>
                                     <th>Created Date</th>
                                     <th>Completion Date</th>
-                                    <th>Results</th>
+                                    <th>Avg Latency</th>
                                     <th>Statistics</th>
                                 </tr>
                             </thead>
@@ -45,16 +45,19 @@
                                         <tr>
                                             <td>{{ test.id }}</td>
                                             <td>{{ test.patient_age }}</td>
-                                            <td>{{ test.language }}</td>
+                                            <td>
+                                                {% if test.is_complete %}
+                                                    Right: {{ test.right_percent }}%<br>
+                                                    Wrong: {{ test.wrong_percent }}%
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>
                                             <td>
                                                 {% if test.end_time %}
                                                     Completed
                                                 {% else %}
-                                                    {% if test.is_complete %}
-                                                        Complete
-                                                    {% else %}
-                                                        In Progress
-                                                    {% endif %}
+                                                    In Progress
                                                 {% endif %}
                                             </td>
                                             <td>{{ test.created_time|date:"M d, Y" }}</td>
@@ -66,20 +69,15 @@
                                                 {% endif %}
                                             </td>
                                             <td>
-                                                {% if test.end_time %}
-                                                    {% if test.result %}
-                                                        Accuracy: {{ test.result.accuracy|floatformat:1 }}%<br>
-                                                        Latency: {{ test.result.avg_latency|floatformat:2 }}s
-                                                    {% else %}
-                                                        No results available
-                                                    {% endif %}
+                                                {% if test.is_complete %}
+                                                    {{ test.avg_latency }}s
                                                 {% else %}
                                                     -
                                                 {% endif %}
                                             </td>
                                             <td>
                                                 {% if test.end_time %}
-                                                    <a href="{% url 'doctor:test_statistics' test.id %}" class="btn btn-sm btn-info">Click Here</a>
+                                                    <a href="{% url 'doctor:test_statistics' test.id %}" class="btn btn-sm btn-info">View Statistics</a>
                                                 {% else %}
                                                     -
                                                 {% endif %}
