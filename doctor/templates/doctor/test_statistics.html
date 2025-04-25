@@ -43,17 +43,11 @@
 
                     <!-- Stat 3: Age Group x Avg Latency (Bar Chart) -->
                     <h2>Age Group x Avg Latency</h2>
-                    <div class="chart-placeholder">
-                        <!-- Placeholder for Age Group x Avg Latency Bar Chart -->
-                        Bar Chart will be displayed here
-                    </div>
+                    <canvas id="ageLatencyChart" style="width:100%; height:300px;"></canvas>
 
-                    <!-- Stat 4: Age Group x Avg Accuracy -->
+                    <!-- Stat 4: Age Group x Avg Accuracy (Bar Chart) -->
                     <h2>Age Group x Avg Accuracy</h2>
-                    <div class="chart-placeholder">
-                        <!-- Placeholder for Age Group x Avg Accuracy -->
-                        Bar Chart will be displayed here
-                    </div>
+                    <canvas id="ageAccuracyChart" style="width:100%; height:300px;"></canvas>
 
                     <!-- Score -->
                     <h2>Overall Score</h2>
@@ -71,7 +65,7 @@
     <script>
         // Get context values
         const statisticsData = JSON.parse('{{ statistics_data|escapejs }}');
-        const { stimulus_latency, stimulus_accuracy, avg_accuracy, avg_latency } = statisticsData;
+        const { stimulus_latency, stimulus_accuracy, avg_accuracy, avg_latency, age_group_labels, age_group_latency, age_group_accuracy } = statisticsData;
 
         // Stimulus x Latency
         const stimulusLatencyChart = new Chart(
@@ -108,6 +102,47 @@
             }
         )
 
+        // Age Group x Average Latency Bar Chart
+        const ageLatencyCtx = document.getElementById('ageLatencyChart').getContext('2d');
+        const ageLatencyChart = new Chart(ageLatencyCtx, {
+            type: 'bar',
+            data: {
+                labels: age_group_labels,
+                datasets: [{
+                    label: 'Avg Latency (ms)',
+                    data: age_group_latency,
+                    backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+
+        // Age Group x Average Accuracy Bar Chart
+        const ageAccuracyCtx = document.getElementById('ageAccuracyChart').getContext('2d');
+        const ageAccuracyChart = new Chart(ageAccuracyCtx, {
+            type: 'bar',
+            data: {
+                labels: age_group_labels,
+                datasets: [{
+                    label: 'Avg Accuracy (%)',
+                    data: age_group_accuracy,
+                    backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
     </script>
 </body>
 </html>

@@ -205,14 +205,55 @@ def create_test(request):
 def test_statistics(request, test_id):
     test = get_object_or_404(Test, id=test_id)
     
-    # Compute or retrieve statistic data.
-    # This is a placeholder; replace with your own logic to calculate charts data.
+    # Compute stimulus data as before.
     statistics_data = {
         "stimulus_latency": [response.avg_latency for response in test.response_set.all()],
         "stimulus_accuracy": [response.accuracy for response in test.response_set.all()],
         "avg_accuracy": test.result.accuracy if hasattr(test, 'result') else None,
         "avg_latency": test.result.avg_latency if hasattr(test, 'result') else None,
     }
+    
+    # Now compute aggregated data by age group for the doctor.
+    age_bins = [
+        ("18–24", 18, 24),
+        ("25–34", 25, 34),
+        ("35–49", 35, 49),
+        ("50–64", 50, 64),
+        ("65–79", 65, 79),
+        ("80–120", 80, 120)
+    ]
+    # Get all completed tests for the current doctor.
+    all_tests = Test.objects.filter(doctor=test.doctor, end_time__isnull=False)
+    group_latency = { label: [] for label, lo, hi in age_bins }
+    group_accuracy = { label: [] for label, lo, hi in age_bins }
+    
+    for t in all_tests:
+        # Only consider tests that have a Result.
+        if not hasattr(t, 'result'):
+            continue
+        for label, lo, hi in age_bins:
+            if lo <= t.patient_age <= hi:
+                group_latency[label].append(t.result.avg_latency)
+                group_accuracy[label].append(t.result.accuracy)
+                break
+    
+    age_group_labels = []
+    age_group_latency = []
+    age_group_accuracy = []
+    for label, lo, hi in age_bins:
+        age_group_labels.append(label)
+        if group_latency[label]:
+            avg_lat = sum(group_latency[label]) / len(group_latency[label])
+            avg_acc = sum(group_accuracy[label]) / len(group_accuracy[label])
+        else:
+            avg_lat = 0
+            avg_acc = 0
+        age_group_latency.append(round(avg_lat, 2))
+        age_group_accuracy.append(round(avg_acc, 2))
+        
+    statistics_data["age_group_labels"] = age_group_labels
+    statistics_data["age_group_latency"] = age_group_latency
+    statistics_data["age_group_accuracy"] = age_group_accuracy
 
     context = {
          'test': test,
