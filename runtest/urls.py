@@ -5,7 +5,7 @@ app_name = "runtest"
 
 urlpatterns = [
     path('create_test/<str:doctor_username>', views.create_test, name='create_test'),
-    path("start/<int:test_id>/", views.start_test, name="start_test"),
+    path('start_test/<uuid:test_id>/', views.start_test, name='start_test'),
     path("configure/<int:test_id>/", views.configuration, name="configuration"),
     path("instructions/<int:test_id>/", views.instructions, name="instructions"),
     path("practice/<int:test_id>/", views.practice, name="practice"),
