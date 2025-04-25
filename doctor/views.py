@@ -11,6 +11,7 @@ from django.db.models import Count
 from django.core.mail import send_mail
 from django.shortcuts import redirect
 from django.db import models
+import json
 
 def index(request):
     return HttpResponse("Hello, world. You're at the doctor index.")
@@ -206,10 +207,10 @@ def test_statistics(request, test_id):
         "avg_accuracy": test.result.accuracy if hasattr(test, 'result') else None,
         "avg_latency": test.result.avg_latency if hasattr(test, 'result') else None,
     }
-    
+
     context = {
          'test': test,
-         'statistics_data': statistics_data
+         'statistics_data': json.dumps(statistics_data)
     }
     return render(request, 'doctor/test_statistics.html', context)
 
