@@ -312,35 +312,3 @@ def test_digits_complete(request, test_id):
     test = get_object_or_404(Test, id=test_id)
 
     return render(request, "runtest/test_digits_complete.html", {"test": test})
-
-
-def results_summary(request, test_id):
-    test = get_object_or_404(Test, id=test_id)
-
-    stimuli = Stimulus.objects.filter(is_practice=False).order_by("id")
-    results = []
-
-    for stimulus in stimuli:
-        response_obj = Response.objects.filter(test=test, stimulus=stimulus).first()
-        user_response = response_obj.response if response_obj else ""
-        is_correct = user_response == stimulus.ordered_sequence
-        avg_latency = response_obj.avg_latency if response_obj else None
-        
-        if response_obj:
-            results.append(
-                {
-                    "id": stimulus.id,
-                    "numbers_only": stimulus.numbers_only,
-                    "span": stimulus.span,
-                    "is_practice": stimulus.is_practice,
-                    "sequence": stimulus.sequence,
-                    "correct_response": stimulus.ordered_sequence,
-                    "user_response": user_response,
-                    "is_correct": is_correct,
-                    "avg_latency": avg_latency,
-                }
-            )
-
-    return render(
-        request, "runtest/results_summary.html", {"test": test, "results": results}
-    )

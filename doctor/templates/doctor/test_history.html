@@ -35,7 +35,8 @@
                                     <th>Created Date</th>
                                     <th>Completion Date</th>
                                     <th>Accuracy</th>
-                                    <th>Avg Latency</th>
+                                    <th>Avg Latency (s)</th>
+                                    <th>Download</th>
                                     <th>Statistics</th>
                                 </tr>
                             </thead>
@@ -69,11 +70,20 @@
                                             </td>
                                             <td>
                                                 {% if test.is_complete %}
-                                                    {{ test.avg_latency }}s
+                                                    {{ test.avg_latency }}
                                                 {% else %}
                                                     -
                                                 {% endif %}
                                             </td>
+                                            <td>
+                                                {% if test.is_complete %}
+                                                <a href="{% url 'doctor:export_test' test.id %}" class="btn btn-outline-success btn-sm" title="Download as Excel">
+                                                    <i class="fas fa-file-download"></i> Export
+                                                </a>
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>                                      
                                             <td>
                                                 {% if test.end_time %}
                                                     <a href="{% url 'doctor:test_statistics' test.id %}" class="btn btn-sm btn-info">View Statistics</a>
