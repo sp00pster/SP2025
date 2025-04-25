@@ -33,7 +33,7 @@ for d in doctors[0:9]:
         font_size='medium',
         font_type='arial'
     ))
-    
+
 tests.append(Test.objects.create(
     doctor=doctors[0],
     patient_age=random.randint(18,120),
@@ -69,6 +69,7 @@ notifications = []
 for t in tests[0:7]:
     notifications.append(Notification.objects.create(
         message=f'Test {t.id} finished.',doctor=t.doctor))
+
 t = tests[8]
 notifications.append(Notification.objects.create(
     message=f'Patient had a problem with Test {t.id}',doctor=t.doctor))
@@ -78,7 +79,7 @@ for n in notifications:
     n.save()
     print(f'Created Notification for Doctor {n.doctor}: ' + 
           f'{n.message}')
-    
+
 
 #Stimulus
 #These are the stimuli we will use - not samples anymore
