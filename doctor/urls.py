@@ -15,4 +15,6 @@ urlpatterns = [
     path("create-test/", views.create_test, name = "create_test"),
     path('create-test/', views.create_test, name='create_test'),
     path('send_email/', views.send_email, name='send_email'),
+    path('export_test/<int:test_id>/', views.export_test, name='export_test'),
+
 ]

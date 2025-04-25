@@ -31,11 +31,12 @@
                                 <tr>
                                     <th>Test ID</th>
                                     <th>Patient Age</th>
-                                    <th>Correct/Incorrect</th>
                                     <th>Status</th>
                                     <th>Created Date</th>
                                     <th>Completion Date</th>
-                                    <th>Avg Latency</th>
+                                    <th>Accuracy</th>
+                                    <th>Avg Latency (s)</th>
+                                    <th>Download</th>
                                     <th>Statistics</th>
                                 </tr>
                             </thead>
@@ -45,14 +46,6 @@
                                         <tr>
                                             <td>{{ test.id }}</td>
                                             <td>{{ test.patient_age }}</td>
-                                            <td>
-                                                {% if test.is_complete %}
-                                                    Right: {{ test.right_percent }}%<br>
-                                                    Wrong: {{ test.wrong_percent }}%
-                                                {% else %}
-                                                    -
-                                                {% endif %}
-                                            </td>
                                             <td>
                                                 {% if test.end_time %}
                                                     Completed
@@ -70,11 +63,27 @@
                                             </td>
                                             <td>
                                                 {% if test.is_complete %}
-                                                    {{ test.avg_latency }}s
+                                                    {{ test.right_percent }}%<br>
                                                 {% else %}
                                                     -
                                                 {% endif %}
                                             </td>
+                                            <td>
+                                                {% if test.is_complete %}
+                                                    {{ test.avg_latency }}
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if test.is_complete %}
+                                                <a href="{% url 'doctor:export_test' test.id %}" class="btn btn-outline-success btn-sm" title="Download as Excel">
+                                                    <i class="fas fa-file-download"></i> Export
+                                                </a>
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>                                      
                                             <td>
                                                 {% if test.end_time %}
                                                     <a href="{% url 'doctor:test_statistics' test.id %}" class="btn btn-sm btn-info">View Statistics</a>

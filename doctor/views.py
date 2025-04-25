@@ -1,3 +1,9 @@
+import openpyxl, json
+from openpyxl.utils import get_column_letter
+from openpyxl.styles import Font
+from openpyxl import load_workbook
+from openpyxl.chart import LineChart, BarChart, PieChart, Reference, Series
+from openpyxl.chart.label import DataLabelList
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -237,3 +243,57 @@ def send_email(request):
             messages.error(request, f'Failed to send email: {e}')
 
     return redirect('doctor:create_test')
+
+def export_test(request, test_id):
+    test = get_object_or_404(Test, id=test_id)
+    stimuli = Stimulus.objects.filter(is_practice=False).order_by('id')
+    
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = "Test Results"
+
+    headers = ['ID', 'Span', 'Type', 'Sequence', 'Correct Answer', 'User Answer', 'Correct?', 'Avg Latency (ms)']
+    for col_num, header in enumerate(headers, 1):
+        sheet.cell(row=1, column=col_num).value = header
+
+    for row_num, stimulus in enumerate(stimuli, start=2):
+        response = Response.objects.filter(test=test, stimulus=stimulus).first()
+        response_obj = Response.objects.filter(test=test, stimulus=stimulus).first()
+        type = 'Digit' if stimulus.numbers_only else 'Mixed'
+        sequence = ''.join(json.loads(stimulus.sequence.replace("'", '"')))
+        correct_answer = ''.join(json.loads(stimulus.ordered_sequence.replace("'", '"')))
+        user_response = ''.join(json.loads(response_obj.response.replace("'", '"'))) if response_obj else None
+        is_correct = user_response == correct_answer
+        avg_latency = response.avg_latency if response else None
+
+        sheet.cell(row=row_num, column=1).value = stimulus.id
+        sheet.cell(row=row_num, column=2).value = stimulus.span
+        sheet.cell(row=row_num, column=3).value = type
+        sheet.cell(row=row_num, column=4).value = sequence
+        sheet.cell(row=row_num, column=5).value = correct_answer
+        sheet.cell(row=row_num, column=6).value = user_response
+        sheet.cell(row=row_num, column=7).value = '✅' if is_correct else '❌'
+        sheet.cell(row=row_num, column=8).value = round(avg_latency, 2) if avg_latency else None
+        
+        sheet["G14"] = '=(COUNTIF(G2:G13,"✅"))/COUNTA(G2:G13)'
+        sheet["G14"].font = Font(bold=True)
+        sheet["G14"].number_format = '0.00%'
+        
+        sheet["H14"] = '=AVERAGE(H2:H13)'
+        sheet["H14"].font = Font(bold=True)
+        sheet["H14"].number_format = '0.00'
+        
+    # Auto-adjust column widths
+    for col in sheet.columns:
+        max_length = max(len(str(cell.value)) if cell.value else 0 for cell in col)
+        sheet.column_dimensions[get_column_letter(col[0].column)].width = max_length + 2
+
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+    
+    filename = f"test_{test_id}_results.xlsx"
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+    workbook.save(response)
+    return response
