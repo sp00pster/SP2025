@@ -3,16 +3,26 @@
 {% block title %}Respond - PPST{% endblock %}
 
 {% block extra_css %}
-
 {% load static %}
 <style>
     .button-container {
         display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+        margin: 20px 0;
+        opacity: 0;
+        animation: fadeIn 0.5s ease-in forwards;
+        animation-delay: 0.5s;
+    }
+
+    .button-row {
+        display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 10px;
-        margin: 20px 0;
     }
+
     .response-button {
         width: 60px;
         height: 60px;
@@ -23,36 +33,63 @@
         cursor: pointer;
         border-radius: 8px;
         transition: all 0.2s;
+        min-width: 60px;
     }
+
     .response-button:active {
         background-color: #4CAF50;
         color: white;
     }
+
     .instructions {
         margin: 20px 0;
         font-size: 1.2rem;
     }
+
     .submit-btn {
         margin-top: 20px;
         padding: 10px 20px;
         font-size: 1.2rem;
-    }
-    .button-container {
-        opacity: 0;
-        animation: fadeIn 0.5s ease-in forwards;
-        animation-delay: 0.5s;
     }
 
     @keyframes fadeIn {
         from { opacity: 0; }
         to { opacity: 1; }
     }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+        .response-button {
+            width: 50px;
+            height: 50px;
+            font-size: 20px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .response-button {
+            width: 40px;
+            height: 40px;
+            font-size: 16px;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .button-row {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .response-button {
+            width: 80%;
+            max-width: 200px;
+        }
+    }
 </style>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-    // Function to get CSRF token from cookies
     function getCookie(name) {
         let cookieValue = null;
         if (document.cookie && document.cookie !== '') {
@@ -69,43 +106,36 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        // Initialize response tracking
         let response = [];
         let latencies = [];
         let startTime = Date.now();
         let lastClickTime = startTime;
 
-        // Button click handler
         function handleClick() {
             const currentTime = Date.now();
             const latency = currentTime - lastClickTime;
-            
-            // Play sound
             playSound();
-            
+
             response.push(this.textContent);
             latencies.push(latency);
             lastClickTime = currentTime;
 
-            // Visual feedback
             this.classList.add('active');
             setTimeout(() => this.classList.remove('active'), 150);
             document.getElementById('submit-btn').disabled = false;
         }
 
-        // Initialize buttons
         document.querySelectorAll('.response-button').forEach(btn => {
             btn.disabled = false;
             btn.addEventListener('click', handleClick);
         });
 
-        // Submit handler
         document.getElementById('submit-btn').addEventListener('click', function() {
             if (response.length === 0) {
                 alert('{% if test.language == "German" %}Bitte wählen Sie mindestens eine Option aus!{% else %}Please make at least one selection before submitting!{% endif %}');
                 return;
             }
-            
+
             const data = {
                 response: response,
                 latencies: latencies
@@ -125,11 +155,8 @@
             })
             .then(data => {
                 if (data.status === 'success') {
-                    // Clear the arrays
                     response = [];
                     latencies = [];
-                    
-                    // Redirect to the next stimulus
                     window.location.href = "{% url 'runtest:next_stimulus' test_id=test.id stimulus_id=stimulus.id %}";
                 } else {
                     alert('{% if test.language == "German" %}Fehler: {% else %}Error: {% endif %}' + (data.message || '{% if test.language == "German" %}Unbekannter Fehler{% else %}Unknown error{% endif %}'));
@@ -141,19 +168,16 @@
             });
         });
     });
+
+    function playSound() {
+        const sound = document.getElementById('buttonSound');
+        if (sound) {
+            sound.currentTime = 0;
+            sound.play().catch(err => console.error("Sound failed to play:", err));
+        }
+    }
 </script>
 {% endblock %}
-
-<script>
-    function playSound() {
-      const sound = document.getElementById('buttonSound');
-  
-      if (sound) {
-        sound.currentTime = 0;
-        sound.play().catch(err => console.error("Sound failed to play:", err));
-      }
-    }
-  </script>
 
 <audio id="buttonSound" src="{% static 'runtest/button_press.mp3' %}" preload="auto"></audio>
 
@@ -181,20 +205,23 @@
             {% endif %}
         {% endif %}
     </p>
-    
+
     <div class="button-container">
-        <!-- Numbers -->
-        <button class="response-button">1</button>
-        <button class="response-button">2</button>
-        <button class="response-button">3</button>
-        <button class="response-button">4</button>
-        <button class="response-button">6</button>
-        <button class="response-button">7</button>
-        <button class="response-button">8</button>
-        <button class="response-button">9</button>
-        
-        <!-- Letters (only shown for mixed stimuli) -->
+        <!-- Numbers Row -->
+        <div class="button-row numbers-row">
+            <button class="response-button">1</button>
+            <button class="response-button">2</button>
+            <button class="response-button">3</button>
+            <button class="response-button">4</button>
+            <button class="response-button">6</button>
+            <button class="response-button">7</button>
+            <button class="response-button">8</button>
+            <button class="response-button">9</button>
+        </div>
+
+        <!-- Letters Row -->
         {% if not stimulus.numbers_only %}
+        <div class="button-row letters-row">
             <button class="response-button">B</button>
             <button class="response-button">F</button>
             <button class="response-button">K</button>
@@ -203,10 +230,11 @@
             <button class="response-button">U</button>
             <button class="response-button">X</button>
             <button class="response-button">Y</button>
+        </div>
         {% endif %}
     </div>
-    
-    <button id="submit-btn" class="btn btn-primary submit-btn">
+
+    <button id="submit-btn" class="btn btn-primary submit-btn" disabled>
         {% if test.language == "German" %}
             Antwort absenden
         {% else %}
@@ -214,4 +242,4 @@
         {% endif %}
     </button>
 </div>
-{% endblock %}
+{% endblock %} 
