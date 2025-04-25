@@ -255,6 +255,41 @@ def test_statistics(request, test_id):
     statistics_data["age_group_latency"] = age_group_latency
     statistics_data["age_group_accuracy"] = age_group_accuracy
 
+    # ----- Compute Overall Score with Accuracy and Latency -----
+    # Consider non-practice stimuli only.
+    stimuli_all = Stimulus.objects.filter(is_practice=False)
+    correct_count = 0
+    for stimulus in stimuli_all:
+        response_obj = Response.objects.filter(test=test, stimulus=stimulus).first()
+        if response_obj:
+            try:
+                # Convert stored JSON strings to lists.
+                user_response = json.loads(response_obj.response.replace("'", '"'))
+                correct_response = json.loads(stimulus.ordered_sequence.replace("'", '"'))
+                if user_response == correct_response:
+                    correct_count += 1
+            except Exception as e:
+                continue
+    total_stimuli = stimuli_all.count()
+    overall_accuracy = round((correct_count / total_stimuli) * 100, 2) if total_stimuli > 0 else 0
+
+    # Compute a latency score.
+    # Lower avg_latency is better; we compare to a target latency.
+    if hasattr(test, 'result') and test.result.avg_latency and test.result.avg_latency > 0:
+        target_latency = 0.5  # For example, target average latency in seconds.
+        # The latency score is a percentage where achieving the target latency gives 100%.
+        latency_score = min(100, round((target_latency / test.result.avg_latency) * 100, 2))
+    else:
+        latency_score = 0
+
+    # Combine the two metrics. For example, 70% weight to accuracy and 30% weight to latency.
+    weight_accuracy = 0.7
+    weight_latency = 0.3
+    combined_score = round((overall_accuracy * weight_accuracy + latency_score * weight_latency), 2)
+
+    statistics_data["overall_score"] = combined_score
+    # ------------------------------------
+
     context = {
          'test': test,
          'statistics_data': json.dumps(statistics_data)
