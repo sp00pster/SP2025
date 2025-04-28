@@ -205,14 +205,90 @@ def create_test(request):
 def test_statistics(request, test_id):
     test = get_object_or_404(Test, id=test_id)
     
-    # Compute or retrieve statistic data.
-    # This is a placeholder; replace with your own logic to calculate charts data.
+    # Compute stimulus data as before.
     statistics_data = {
         "stimulus_latency": [response.avg_latency for response in test.response_set.all()],
         "stimulus_accuracy": [response.accuracy for response in test.response_set.all()],
         "avg_accuracy": test.result.accuracy if hasattr(test, 'result') else None,
         "avg_latency": test.result.avg_latency if hasattr(test, 'result') else None,
     }
+    
+    # Now compute aggregated data by age group for the doctor.
+    age_bins = [
+        ("18–24", 18, 24),
+        ("25–34", 25, 34),
+        ("35–49", 35, 49),
+        ("50–64", 50, 64),
+        ("65–79", 65, 79),
+        ("80–120", 80, 120)
+    ]
+    # Get all completed tests for the current doctor.
+    all_tests = Test.objects.filter(doctor=test.doctor, end_time__isnull=False)
+    group_latency = { label: [] for label, lo, hi in age_bins }
+    group_accuracy = { label: [] for label, lo, hi in age_bins }
+    
+    for t in all_tests:
+        # Only consider tests that have a Result.
+        if not hasattr(t, 'result'):
+            continue
+        for label, lo, hi in age_bins:
+            if lo <= t.patient_age <= hi:
+                group_latency[label].append(t.result.avg_latency)
+                group_accuracy[label].append(t.result.accuracy)
+                break
+    
+    age_group_labels = []
+    age_group_latency = []
+    age_group_accuracy = []
+    for label, lo, hi in age_bins:
+        age_group_labels.append(label)
+        if group_latency[label]:
+            avg_lat = sum(group_latency[label]) / len(group_latency[label])
+            avg_acc = sum(group_accuracy[label]) / len(group_accuracy[label])
+        else:
+            avg_lat = 0
+            avg_acc = 0
+        age_group_latency.append(round(avg_lat, 2))
+        age_group_accuracy.append(round(avg_acc, 2))
+        
+    statistics_data["age_group_labels"] = age_group_labels
+    statistics_data["age_group_latency"] = age_group_latency
+    statistics_data["age_group_accuracy"] = age_group_accuracy
+
+    # ----- Compute Overall Score with Accuracy and Latency -----
+    # Consider non-practice stimuli only.
+    stimuli_all = Stimulus.objects.filter(is_practice=False)
+    correct_count = 0
+    for stimulus in stimuli_all:
+        response_obj = Response.objects.filter(test=test, stimulus=stimulus).first()
+        if response_obj:
+            try:
+                # Convert stored JSON strings to lists.
+                user_response = json.loads(response_obj.response.replace("'", '"'))
+                correct_response = json.loads(stimulus.ordered_sequence.replace("'", '"'))
+                if user_response == correct_response:
+                    correct_count += 1
+            except Exception as e:
+                continue
+    total_stimuli = stimuli_all.count()
+    overall_accuracy = round((correct_count / total_stimuli) * 100, 2) if total_stimuli > 0 else 0
+
+    # Compute a latency score.
+    # Lower avg_latency is better; we compare to a target latency.
+    if hasattr(test, 'result') and test.result.avg_latency and test.result.avg_latency > 0:
+        target_latency = 0.5  # For example, target average latency in seconds.
+        # The latency score is a percentage where achieving the target latency gives 100%.
+        latency_score = min(100, round((target_latency / test.result.avg_latency) * 100, 2))
+    else:
+        latency_score = 0
+
+    # Combine the two metrics. For example, 70% weight to accuracy and 30% weight to latency.
+    weight_accuracy = 0.7
+    weight_latency = 0.3
+    combined_score = round((overall_accuracy * weight_accuracy + latency_score * weight_latency), 2)
+
+    statistics_data["overall_score"] = combined_score
+    # ------------------------------------
 
     context = {
          'test': test,
