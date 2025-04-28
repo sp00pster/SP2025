@@ -20,9 +20,10 @@ Tyler Walker
   <li>In the folder RowanSP2025, create a virtual environment: <b>python -m venv venv</b> </li>
   <li>Activate the virtual environment:  <b>source venv/bin/activate</b></li>
   <li>Install dependencies:  <b>pip install django</b></li>
-  <li>Perform migrations:  <b>python manage.py makemigrations</b></li>
-  <li>Migrate:  <b>python manage.py migrate</b></li>
+  <li>Install openpyxl: <b>./venv/bin/pip install openpyxl</b></li>
+  <li>Perform migrations:  <b>./venv/bin/python3 manage.py makemigrations</b></li>
+  <li>Migrate:  <b>./venv/bin/python3 manage.py migrate</b></li>
   <li>Install the fixture:  <b>python manage.py shell < fixture.py</b></li>
-  <li>Run the project (either from the command line using  <b>python manage.py runserver</b>) or from your IDE</li>
+  <li>Run the project (either from the command line using  <b>./venv/bin/python3 manage.py runserver</b>) or from your IDE</li>
 
   </ol>
