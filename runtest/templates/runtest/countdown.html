@@ -5,11 +5,14 @@
     document.addEventListener('DOMContentLoaded', function() {
         const countdownElement = document.getElementById('countdown');
         const isGerman = "{{ test.language }}" === "German";
-        let count = 3;
+        let count = 2;
 
         // Countdown configuration
         const countdownConfig = {
-            sequence: [3, 2, 1],
+            sequence: [
+                isGerman ? "Bereit" : "Ready",
+                isGerman ? "Fertig" : "Set"
+            ],
             finalText: {
                 en: "GO!",
                 de: "LOS!"
@@ -22,10 +25,10 @@
         function updateCountdown() {
             if (count > 0) {
                 // Update display
-                countdownElement.textContent = countdownConfig.sequence[3 - count];
+                countdownElement.textContent = countdownConfig.sequence[2 - count];
                 
-                // Speak number
-                speakNumber(countdownConfig.sequence[3 - count]);
+                // Speak word
+                speakWord(countdownConfig.sequence[2 - count]);
                 
                 count--;
                 setTimeout(updateCountdown, countdownConfig.countDuration);
@@ -38,9 +41,9 @@
             }
         }
 
-        function speakNumber(number) {
+        function speakWord(word) {
             if ('speechSynthesis' in window) {
-                const utterance = new SpeechSynthesisUtterance(number.toString());
+                const utterance = new SpeechSynthesisUtterance(word);
                 utterance.lang = isGerman ? "de-DE" : "en-US";
                 utterance.rate = countdownConfig.speechRate;
                 window.speechSynthesis.speak(utterance);
@@ -64,7 +67,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- Keep existing content -->
 <div class="container text-center mt-5">
     <div id="countdown" 
          style="font-size: 5rem;

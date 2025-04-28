@@ -19,7 +19,8 @@
 
                 // Speak the character
                 if ('speechSynthesis' in window) {
-                    const utterance = new SpeechSynthesisUtterance(char);
+                    const speechChar = char.toLowerCase();
+                    const utterance = new SpeechSynthesisUtterance(speechChar);
                     utterance.lang = '{{ test.language|lower }}';
                     window.speechSynthesis.cancel(); // Stop any ongoing speech
                     window.speechSynthesis.speak(utterance);
