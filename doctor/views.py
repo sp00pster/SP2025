@@ -1,8 +1,7 @@
 import openpyxl, json
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font
-from openpyxl import load_workbook
-from openpyxl.chart import LineChart, BarChart, PieChart, Reference, Series
+from openpyxl.chart import LineChart, BarChart, PieChart, Reference
 from openpyxl.chart.label import DataLabelList
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
@@ -326,22 +325,32 @@ def export_test(request, test_id):
     stimuli = Stimulus.objects.filter(is_practice=False).order_by('id')
     
     workbook = openpyxl.Workbook()
-    sheet = workbook.active
-    sheet.title = "Test Results"
+    charts = workbook.active
+    charts.title = "Charts Dashboard"
+    sheet = workbook.create_sheet(title="Raw Data")
 
-    headers = ['ID', 'Span', 'Type', 'Sequence', 'Correct Answer', 'User Answer', 'Correct?', 'Avg Latency (ms)']
+    headers = ['ID', 'Span', 'Type', 'Sequence', 'Correct Answer', 'User Answer', 'Correct?', 
+               'Avg Latency (ms)', 'Latency 1', 'Latency 2', 'Latency 3', 'Latency 4', 'Latency 5']
     for col_num, header in enumerate(headers, 1):
         sheet.cell(row=1, column=col_num).value = header
 
     for row_num, stimulus in enumerate(stimuli, start=2):
         response = Response.objects.filter(test=test, stimulus=stimulus).first()
-        response_obj = Response.objects.filter(test=test, stimulus=stimulus).first()
         type = 'Digit' if stimulus.numbers_only else 'Mixed'
         sequence = ''.join(json.loads(stimulus.sequence.replace("'", '"')))
         correct_answer = ''.join(json.loads(stimulus.ordered_sequence.replace("'", '"')))
-        user_response = ''.join(json.loads(response_obj.response.replace("'", '"'))) if response_obj else None
-        is_correct = user_response == correct_answer
-        avg_latency = response.avg_latency if response else None
+        if response:
+            user_response = ''.join(json.loads(response.response.replace("'", '"')))
+            is_correct = user_response == correct_answer
+            avg_latency = response.avg_latency
+        
+            # Load latencies from the JSON field
+            latencies_list = response.latencies if response.latencies else []
+        else:
+            user_response = None
+            is_correct = None
+            avg_latency = None
+            latencies_list = []
 
         sheet.cell(row=row_num, column=1).value = stimulus.id
         sheet.cell(row=row_num, column=2).value = stimulus.span
@@ -352,13 +361,110 @@ def export_test(request, test_id):
         sheet.cell(row=row_num, column=7).value = '✅' if is_correct else '❌'
         sheet.cell(row=row_num, column=8).value = round(avg_latency, 2) if avg_latency else None
         
+        # Write individual latencies into columns 9, 10, 11, 12, 13 (I, J, K, L, M)
+        for i, latency in enumerate(latencies_list):
+            sheet.cell(row=row_num, column=9 + i).value = round(latency, 2)
+        
         sheet["G14"] = '=(COUNTIF(G2:G13,"✅"))/COUNTA(G2:G13)'
         sheet["G14"].font = Font(bold=True)
         sheet["G14"].number_format = '0.00%'
         
+        # Total Average Latency Calculation
         sheet["H14"] = '=AVERAGE(H2:H13)'
         sheet["H14"].font = Font(bold=True)
         sheet["H14"].number_format = '0.00'
+        
+        # ------------------------------------
+        # PIE CHART ACCURACY PERCENTAGE
+        # ------------------------------------
+        
+        # Accuracy Percentage Calculation
+        sheet["A20"] = '% Yes'
+        sheet["B20"] = '=COUNTIF(G2:G13, "✅")'
+        sheet["A21"] = '% No'
+        sheet["B21"] = '=COUNTIF(G2:G13, "❌")'
+        
+        # Pie Chart for Accuracy
+        pie = PieChart()
+        pie.title = "Accuracy Percentage"  # Add a newline for spacing
+        labels = Reference(sheet, min_col=1, min_row=20, max_row=21)
+        data = Reference(sheet, min_col=2, min_row=20, max_row=21)
+        pie.add_data(data, titles_from_data=False)
+        pie.set_categories(labels)
+        
+        # Add percentage labels
+        pie.dataLabels = DataLabelList()
+        pie.dataLabels.showVal = False
+        pie.dataLabels.showPercent = True
+        
+        # Insert into charts sheet
+        charts.add_chart(pie, "A1")
+        
+        
+        # ------------------------------------
+        # COLUMN CHART LATENCY BY SPAN LENGTH
+        # ------------------------------------
+        
+        # Average Latency by Span Calculation
+        sheet["A24"] = 'Span'
+        sheet["A25"] = 'Span Length 4'
+        sheet["A26"] = 'Span Length 5'
+        sheet["B24"] = 'Avg Latency (ms)'
+        sheet["B25"] = '=AVERAGEIFS(H2:H13, B2:B13, 4)'
+        sheet["B26"] = '=AVERAGEIFS(H2:H13, B2:B13, 5)'
+        
+        bar = BarChart()
+        bar.title = "Average Latency by Span"
+        bar.y_axis.title = 'Average Latency (ms)'
+        bar.x_axis.title = 'Span'
+
+        data = Reference(sheet, min_col=2, min_row=24, max_row=26)
+        cats = Reference(sheet, min_col=1, min_row=25, max_row=26)
+        bar.add_data(data, titles_from_data=True)
+        bar.set_categories(cats)
+        bar.dataLabels = DataLabelList()
+        bar.dataLabels.showVal = True
+        charts.add_chart(bar, "I1")
+        
+        # -------------------------------------------
+        # BAR CHART ACCURACY BY STIMULUS TYPE
+        # -------------------------------------------
+        
+        sheet["A30"] = 'Type'
+        sheet["B30"] = 'Accuracy (%)'
+        sheet["A31"] = 'Digit'
+        sheet["A32"] = 'Mixed'
+        sheet["B31"]= '=COUNTIF(G2:G7,"✅")/6'
+        sheet["B31"].number_format = '0.00%'
+        sheet["B32"]= '=COUNTIF(G8:G13,"✅")/6'
+        sheet["B32"].number_format = '0.00%'
+        
+        bar2 = BarChart()
+        bar2.type = "bar"
+        bar2.title = "Accuracy by Stimulus Type"
+        bar2.y_axis.title = 'Type'
+        bar2.x_axis.title = 'Accuracy (%)'
+        data = Reference(sheet, min_col=2, min_row=30, max_row=32)
+        cats = Reference(sheet, min_col=1, min_row=31, max_row=32)
+        bar2.add_data(data, titles_from_data=True)
+        bar2.set_categories(cats)
+        bar2.dataLabels = DataLabelList()
+        bar2.dataLabels.showVal = True
+        charts.add_chart(bar2, "A15")
+        
+        # -------------------------------------------
+        # LINE CHART LATENCY OVER TIME
+        # -------------------------------------------
+        
+        line = LineChart()
+        line.title = "Latency Over Time"
+        line.y_axis.title = 'Latency (ms)'
+        line.x_axis.title = 'Stimulus ID'
+        data = Reference(sheet, min_col=8, min_row=1, max_row=13)
+        cats = Reference(sheet, min_col=1, min_row=2, max_row=13)
+        line.add_data(data, titles_from_data=True)
+        line.set_categories(cats)
+        charts.add_chart(line, "I15")
         
     # Auto-adjust column widths
     for col in sheet.columns:
