@@ -1,7 +1,9 @@
+import uuid
 from django.db import models
 from doctor.models import Doctor
 
 class Test(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE)
     test_completed = models.BooleanField(default=False)
     patient_age = models.IntegerField()
